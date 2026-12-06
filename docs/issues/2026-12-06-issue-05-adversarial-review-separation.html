@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI Eng #05] 코드 짠 놈이 시험까지 보면 결함을 못 찾는다 — 생성자와 평가자의 분리</title>
+
+  <!-- 카카오톡 링크 공유 미리보기(Open Graph) 메타태그 -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AI &amp; Engineering Research Brief" />
+  <meta property="og:url" content="https://kilsup.github.io/ai_newsletter/issues/2026-12-06-issue-05-adversarial-review-separation.html" />
+  <meta property="og:title" content="[AI Eng #05] 코드 짠 놈이 시험까지 보면 결함을 못 찾는다 — 생성자와 평가자의 분리" />
+  <meta property="og:description" content="AI 에이전트도 사람과 같다. 코드를 짠 세션이 직접 평가하면 편향 때문에 타임스탬프 역전·0 나누기를 놓친다. 코드 짠 놈과 시험 보는 놈을 분리하는 실전법." />
+  <meta property="og:image" content="https://kilsup.github.io/ai_newsletter/assets/og-issue-05.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- 아카이브 자동 색인용 메타태그 (update_index.py 파싱) -->
+  <meta name="newsletter-issue" content="05" />
+  <meta name="newsletter-date" content="2026-12-06" />
+  <meta name="newsletter-title" content="코드 짠 놈이 시험까지 보면 결함을 못 찾는다 — 생성자와 평가자의 분리(Adversarial Review)" />
+  <meta name="newsletter-summary" content="AI 에이전트도 사람처럼 자기가 짠 코드를 직접 평가하면 편향 때문에 타임스탬프 역전·0 나누기 같은 결함을 못 찾는다. 코드 짠 에이전트와 시험 보는 에이전트를 분리해 문제를 제대로 잡는 방법." />
+  <meta name="newsletter-tags" content="Adversarial Review,Agent Separation,Edge Case,Process Upgrade" />
+  <meta name="newsletter-sources" content="0" />
+
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #dde5f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok: #059669;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --code-bg: #0b1120;
+      --code-text: #e2e8f0;
+      --svg-bg: #f8fafc;
+      --svg-box: #ffffff;
+      --svg-border: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #64748b;
+      --hero-bg: linear-gradient(135deg, #0b1024 0%, #1c173a 52%, #0f253a 100%);
+      --shadow: 0 10px 28px rgba(15, 23, 42, 0.07);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #070d19;
+      --surface: #10192b;
+      --surface-2: #182438;
+      --border: #26364f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.36);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.36);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --danger-border: rgba(248, 113, 113, 0.38);
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --svg-bg: #0b1426;
+      --svg-box: #162238;
+      --svg-border: #334763;
+      --svg-text: #f8fafc;
+      --svg-muted: #94a3b8;
+      --hero-bg: linear-gradient(135deg, #060916 0%, #16112e 52%, #0a1d2e 100%);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(15.5px * var(--font-scale));
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @keyframes dashFlow { to { stroke-dashoffset: -28; } }
+    @keyframes shakeBox {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    @keyframes pulseOk {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* 진행률 바 & 툴바 */
+    .progress-track { position: fixed; top: 0; left: 0; width: 100%; height: 3.5px; z-index: 120; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #ef4444, #7c3aed, #10b981); transition: width 0.08s linear; }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-back { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; min-height: 36px; display: inline-flex; align-items: center; }
+    .nav-back:hover { color: var(--accent); }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .container { max-width: 820px; margin: 0 auto; padding: 24px 16px 92px; }
+
+    /* ========== HERO ========== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 18px 44px rgba(9, 16, 36, 0.28);
+      margin-bottom: 24px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 12.5px; color: #cbd5e1; }
+    .pill { display: inline-flex; align-items: center; padding: 4px 11px; border-radius: 999px; font-weight: 800; font-size: 12px; }
+    .pill-hero-accent { background: rgba(124, 58, 237, 0.32); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.48); }
+    .pill-hero-ok { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.42); }
+    .pill-hero-warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.42); }
+
+    .hero h1 { margin: 0 0 12px; font-size: clamp(23px, 5vw, 31px); line-height: 1.28; letter-spacing: -0.025em; color: #ffffff; }
+    .hero-lead { margin: 0 0 20px; color: #cbd5e1; font-size: 15.2px; line-height: 1.68; }
+    .hero .term-btn { background: rgba(167, 139, 250, 0.22); color: #ddd6fe; border-bottom-color: rgba(221, 214, 254, 0.65); }
+
+    .hero-switch-wrap {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .hero-switch-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .hero-switch-caption { font-size: 12.5px; font-weight: 700; color: #94a3b8; }
+    .mode-toggle { display: inline-flex; background: rgba(2, 6, 23, 0.78); border: 1px solid rgba(148, 163, 184, 0.26); border-radius: 999px; padding: 3px; gap: 4px; }
+    .mode-btn { border: none; background: transparent; color: #cbd5e1; font-size: 12.5px; font-weight: 800; padding: 7px 14px; border-radius: 999px; cursor: pointer; min-height: 38px; transition: all 0.2s ease; }
+    .mode-btn.active-before { background: linear-gradient(135deg, #dc2626, #ef4444); color: #ffffff; }
+    .mode-btn.active-after { background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; }
+
+    .hero-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hero-card { border-radius: 13px; padding: 14px 15px; border: 1px solid rgba(148, 163, 184, 0.22); animation: fadeSlideUp 0.22s ease; }
+    .hero-card.is-before { border-color: rgba(248, 113, 113, 0.45); background: rgba(127, 29, 29, 0.28); }
+    .hero-card.is-after { border-color: rgba(52, 211, 153, 0.45); background: rgba(6, 78, 59, 0.3); }
+    .hc-tag { display: block; font-size: 11px; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.03em; }
+    .hero-card.is-before .hc-tag { color: #fca5a5; }
+    .hero-card.is-after .hc-tag { color: #6ee7b7; }
+    .hc-title { margin: 0 0 5px; font-size: 15.5px; color: #ffffff; }
+    .hc-desc { margin: 0; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; }
+
+    /* 공통 섹션 */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .sec-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+    .sec-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 9px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .sec-title { margin: 0; font-size: 19.5px; line-height: 1.35; letter-spacing: -0.015em; }
+    .sec-intro { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; }
+
+    /* ========== SECTION 01: 10줄 코드 직접 시험기 ========== */
+    .audit-sim { background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+    .audit-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .audit-kicker {
+      font-size: 12px; font-weight: 800; padding: 4px 11px; border-radius: 999px;
+      color: var(--danger); background: var(--danger-soft); border: 1px solid var(--danger-border);
+    }
+    .audit-kicker.is-safe { color: var(--ok); background: var(--ok-soft); border-color: var(--ok-border); }
+    .audit-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sim-btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 800; cursor: pointer; min-height: 44px;
+    }
+    .sim-btn-self { border-color: var(--danger-border); background: var(--danger-soft); color: var(--danger); }
+    .sim-btn-self:hover, .sim-btn-self.active { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+    .sim-btn-eval { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); }
+    .sim-btn-eval:hover, .sim-btn-eval.active { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+
+    .audit-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 12px; }
+    .code-box {
+      background: var(--code-bg); color: var(--code-text); border-radius: 13px; padding: 12px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.2px; line-height: 1.65; overflow-x: auto;
+    }
+    .code-top { display: flex; justify-content: space-between; padding: 0 14px 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(148, 163, 184, 0.2); font-size: 11.5px; color: #94a3b8; }
+    .cl { display: flex; gap: 10px; padding: 1px 14px; white-space: pre; border-left: 3px solid transparent; transition: background 0.2s ease; }
+    .cl .ln { color: #64748b; min-width: 18px; text-align: right; user-select: none; }
+    .cl.missed { background: rgba(251, 191, 36, 0.14); border-left-color: #f59e0b; }
+    .cl.caught { background: rgba(239, 68, 68, 0.25); border-left-color: #ef4444; }
+
+    .result-box { background: var(--surface); border: 1px solid var(--border); border-radius: 13px; padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .result-box.shake { animation: shakeBox 0.4s ease; }
+    .res-badge { display: inline-flex; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 8px; align-self: flex-start; }
+    .res-badge.idle { background: var(--surface-2); color: var(--muted); }
+    .res-badge.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+    .res-badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok-border); }
+
+    .res-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+    .res-item { border-radius: 10px; padding: 9px 11px; font-size: 13px; line-height: 1.5; border: 1px solid var(--border); background: var(--surface-2); animation: fadeSlideUp 0.2s ease; }
+    .res-item.excuse { background: var(--warn-soft); border-color: var(--warn-border); }
+    .res-item.hit { background: var(--danger-soft); border-color: var(--danger-border); }
+    .res-item strong { display: block; font-size: 12px; margin-bottom: 2px; }
+    .res-item.excuse strong { color: var(--warn); }
+    .res-item.hit strong { color: var(--danger); }
+
+    .car-bar { border-radius: 10px; padding: 10px 12px; font-size: 12.6px; font-weight: 700; border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); }
+    .car-bar.crash { background: var(--danger); border-color: var(--danger); color: #ffffff; animation: pulseDanger 1.5s infinite; }
+    .car-bar.safe { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); animation: pulseOk 1.8s infinite; }
+
+    .pain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .pain-card { background: var(--surface-2); border: 1px solid var(--border); border-top: 3px solid var(--danger); border-radius: 14px; padding: 14px 16px; }
+    .card-kicker { font-size: 11px; font-weight: 800; color: var(--danger); margin-bottom: 4px; }
+    .pain-card h3 { margin: 0 0 6px; font-size: 15px; }
+    .pain-card p { margin: 0; font-size: 13.8px; color: var(--muted); }
+
+    /* ========== SECTION 02: 방 분리 SVG + 3단계 Step-through ========== */
+    .svg-frame { background: var(--svg-bg); border: 1px solid var(--border); border-radius: 15px; padding: 14px; margin-bottom: 14px; overflow-x: auto; }
+    .svg-frame svg { display: block; width: 100%; height: auto; min-width: 580px; }
+    .flow-dash { stroke-dasharray: 7 7; animation: dashFlow 1.2s linear infinite; }
+    .svg-node { cursor: pointer; transition: opacity 0.2s ease; }
+    .svg-node.is-dimmed { opacity: 0.42; }
+    .svg-node.is-active rect { stroke: var(--accent-2) !important; stroke-width: 3 !important; }
+
+    .stepper { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .step-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    .step-tab { border: 1px solid var(--border); background: var(--surface); color: var(--muted); border-radius: 9px; padding: 7px 13px; font-size: 12.8px; font-weight: 800; cursor: pointer; min-height: 40px; }
+    .step-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .step-panel { display: none; padding: 16px; animation: fadeSlideUp 0.2s ease; }
+    .step-panel.active { display: block; }
+    .dual-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .speech-card { border-radius: 12px; padding: 13px 14px; }
+    .speech-card.before { background: var(--danger-soft); border: 1px solid var(--danger-border); }
+    .speech-card.after { background: var(--ok-soft); border: 1px solid var(--ok-border); }
+    .speech-badge { display: inline-block; font-size: 11px; font-weight: 800; margin-bottom: 4px; }
+    .speech-card.before .speech-badge { color: var(--danger); }
+    .speech-card.after .speech-badge { color: var(--ok); }
+    .speech-quote { margin: 0 0 5px; font-size: 14px; font-weight: 700; color: var(--text); }
+    .speech-note { margin: 0; font-size: 13px; color: var(--muted); }
+    .step-nav { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: var(--surface-2); border-top: 1px solid var(--border); }
+    .step-nav-btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 40px; }
+    .step-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .step-counter { font-size: 12.5px; font-weight: 800; color: var(--muted); }
+
+    /* ========== SECTION 03: 실차 사고 3장면 비교 + 테이블 ========== */
+    .case-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .case-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+      border-radius: 12px; padding: 11px 10px; font-size: 13px; font-weight: 800; cursor: pointer; min-height: 48px; text-align: center;
+    }
+    .case-btn.active { background: var(--accent-2); border-color: var(--accent-2); color: #ffffff; }
+    .case-stage { background: var(--surface-2); border: 1px solid var(--border); border-radius: 15px; padding: 16px; margin-bottom: 18px; }
+    .case-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .case-svg { background: var(--code-bg); border-radius: 12px; padding: 10px; }
+    .case-svg svg { display: block; width: 100%; height: auto; }
+    .case-chip { display: inline-block; font-family: ui-monospace, Menlo, monospace; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); margin-bottom: 7px; }
+    .case-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .c-card { background: var(--surface); border: 1px solid var(--border); border-radius: 11px; padding: 11px 12px; font-size: 13px; }
+    .c-card strong { display: block; font-size: 11.5px; margin-bottom: 4px; }
+    .c-card.c-maker strong { color: var(--warn); }
+    .c-card.c-tester strong { color: var(--danger); }
+    .c-card.c-fix strong { color: var(--ok); }
+    .c-card p { margin: 0; color: var(--muted); }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; min-width: 520px; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 800; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .badge-good { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 11.8px; font-weight: 800; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+
+    /* ========== SECTION 04: 바로 복사하는 시험관 프롬프트 ========== */
+    .prompt-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 15px; padding: 16px; margin-bottom: 14px; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .opt-chip { border: 1px solid var(--border); background: var(--surface); color: var(--text); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 40px; }
+    .opt-chip.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+    .code-block { position: relative; margin-top: 8px; }
+    .code-block pre {
+      background: var(--code-bg); color: var(--code-text); padding: 15px 74px 15px 15px; border-radius: 11px;
+      overflow-x: auto; font-size: 13px; line-height: 1.62; margin: 0; white-space: pre-wrap; word-break: break-word;
+    }
+    .copy-code-btn {
+      position: absolute; top: 9px; right: 9px; border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12); color: #f8fafc; border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 800; cursor: pointer; min-height: 34px;
+    }
+    .copy-code-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    .accordion { border: 1px solid var(--border); border-radius: 13px; margin-bottom: 10px; overflow: hidden; }
+    .accordion:last-child { margin-bottom: 0; }
+    .accordion summary { padding: 14px 16px; font-weight: 800; font-size: 14.5px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); min-height: 48px; }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .accordion summary::after { content: "+"; font-size: 18px; color: var(--accent); font-weight: 800; }
+    .accordion[open] summary::after { content: "−"; }
+    .accordion-body { padding: 14px 16px; border-top: 1px solid var(--border); font-size: 14px; }
+    .accordion-body ul { margin: 0 0 8px; padding-left: 18px; }
+
+    /* ========== SECTION 05: 팀 적용 그림 & 주의점 2가지 ========== */
+    .domain-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .domain-tab { border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); border-radius: 10px; padding: 9px 15px; font-size: 13.2px; font-weight: 800; cursor: pointer; min-height: 44px; }
+    .domain-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .domain-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .dp-card { border-radius: 12px; padding: 13px 14px; font-size: 13.6px; }
+    .dp-card.dp-miss { background: var(--danger-soft); border: 1px solid var(--danger-border); }
+    .dp-card.dp-catch { background: var(--ok-soft); border: 1px solid var(--ok-border); }
+    .dp-card strong { display: block; font-size: 11.8px; margin-bottom: 4px; }
+    .dp-card.dp-miss strong { color: var(--danger); }
+    .dp-card.dp-catch strong { color: var(--ok); }
+    .dp-card p { margin: 0; }
+
+    .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .risk-card { background: var(--surface-2); border: 1px solid var(--border); border-top: 3px solid var(--warn); border-radius: 14px; padding: 14px 16px; }
+    .risk-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--warn); margin-bottom: 4px; }
+    .risk-card h4 { margin: 0 0 6px; font-size: 15px; }
+    .risk-card p { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); }
+    .mitigation { background: var(--ok-soft); border: 1px solid var(--ok-border); border-radius: 9px; padding: 9px 11px; font-size: 13px; }
+    .mitigation strong { color: var(--ok); }
+
+    /* ========== SECTION 06: 5분 실험 + 용어 + 시리즈 ========== */
+    .check-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .check-status { font-size: 13px; font-weight: 800; color: var(--accent); }
+    .check-progress { width: 100%; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; border: 1px solid var(--border); }
+    .check-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); transition: width 0.25s ease; }
+    .check-progress-fill.all-done { animation: pulseOk 1.4s infinite; }
+    .checklist { display: grid; gap: 9px; margin-bottom: 20px; }
+    .check-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); cursor: pointer; }
+    .check-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ok); flex-shrink: 0; }
+    .check-item.done { border-color: var(--ok-border); background: var(--ok-soft); }
+    .check-item.done .check-text { text-decoration: line-through; color: var(--muted); }
+    .check-text { font-size: 14px; }
+
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 20px; }
+    .glossary-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .glossary-term { font-weight: 800; color: var(--accent); font-size: 13.8px; margin-bottom: 4px; }
+    .glossary-def { margin: 0; font-size: 13.2px; color: var(--muted); }
+
+    .series-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 16px; }
+    .series-node { display: block; text-decoration: none; background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }
+    .series-node:hover { border-color: var(--accent); }
+    .series-node.current { background: var(--accent-soft); border: 1.5px solid var(--accent); }
+    .series-num { display: block; font-size: 11px; font-weight: 800; color: var(--accent); margin-bottom: 2px; }
+    .series-label { display: block; font-size: 12.8px; font-weight: 700; color: var(--text); line-height: 1.35; }
+
+    .discuss-box { background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 14px; padding: 15px 17px; }
+    .discuss-box h3 { margin: 0 0 8px; font-size: 15px; color: var(--accent); }
+    .discuss-box ul { margin: 0; padding-left: 18px; font-size: 14px; }
+    .discuss-box li { margin-bottom: 6px; }
+    .discuss-box li:last-child { margin-bottom: 0; }
+
+    .term-btn {
+      appearance: none; border: none; background: var(--accent-soft); color: var(--accent);
+      font: inherit; font-weight: 700; padding: 0 5px; border-radius: 5px;
+      border-bottom: 1.5px dashed var(--accent); cursor: pointer;
+    }
+    .term-sheet {
+      position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 150%);
+      width: min(92vw, 540px); background: var(--surface); border: 1.5px solid var(--accent);
+      border-radius: 16px; padding: 16px 18px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.3); z-index: 200; transition: transform 0.2s ease;
+    }
+    .term-sheet.open { transform: translate(-50%, 0); }
+    .term-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .term-sheet-title { font-weight: 800; color: var(--accent); font-size: 15px; }
+    .term-sheet-close { border: none; background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 5px 10px; font-weight: 800; cursor: pointer; }
+    .term-sheet-def { margin: 0; font-size: 14px; }
+
+    .toast {
+      position: fixed; top: 64px; left: 50%; transform: translate(-50%, -16px); opacity: 0; pointer-events: none;
+      background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 250; transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--muted); }
+
+    @media (max-width: 720px) {
+      .hero-cards, .audit-grid, .dual-compare, .case-bar, .case-top, .case-cards, .domain-pair, .risk-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero, .section { padding: 18px 15px; }
+      .sec-title { font-size: 17.5px; }
+    }
+  </style>
+</head>
+<body data-issue-id="issue-05">
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <nav class="toolbar" aria-label="뉴스레터 도구 모음">
+    <div class="toolbar-inner">
+      <a class="nav-back" href="../index.html">← 전체 아카이브</a>
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="fontDown" aria-label="글자 작게">A-</button>
+        <button type="button" class="tool-btn" id="fontUp" aria-label="글자 크게">A+</button>
+        <button type="button" class="tool-btn" id="themeToggle">다크 모드</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">링크 복사</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ========== HERO ========== -->
+    <header class="hero">
+      <div class="meta-row">
+        <span class="pill pill-hero-accent">AI Eng #05</span>
+        <span class="pill pill-hero-ok">ASD-STE100 • Process Upgrade</span>
+        <span class="pill pill-hero-warn">현장 에디토리얼</span>
+        <time datetime="2026-12-06">2026-12-06</time>
+      </div>
+      <h1>코드 짠 놈이 시험까지 보면 결함을 못 찾는다 — 생성자와 평가자의 분리</h1>
+      <p class="hero-lead">
+        사람도 자기가 짠 코드를 직접 시험하면 편향된 사고 때문에 빈틈을 못 본다. AI 에이전트도 똑같다.
+        코드를 짠 놈과 시험을 보는 놈을
+        <button type="button" class="term-btn" data-term="컨텍스트 격리 (Context Isolation)" data-def="코드를 짠 채팅 기록과 설명을 차단하고, 결과 코드만 완전히 새로운 세션에 넘기는 방법.">완전히 다른 세션으로 분리</button>해야
+        결함을 더 잘 찾고 평가도 냉정하게 제대로 한다.
+      </p>
+
+      <div class="hero-switch-wrap">
+        <div class="hero-switch-bar">
+          <span class="hero-switch-caption">버튼을 눌러 두 방식의 차이를 바로 비교하세요</span>
+          <div class="mode-toggle" role="tablist" aria-label="방식 전환">
+            <button type="button" class="mode-btn active-before" id="heroBtnBefore" role="tab" aria-selected="true">BEFORE · 짠 놈이 평가까지</button>
+            <button type="button" class="mode-btn" id="heroBtnAfter" role="tab" aria-selected="false">AFTER · 짠 놈 / 시험 놈 분리</button>
+          </div>
+        </div>
+        <div class="hero-cards" id="heroCards">
+          <div class="hero-card is-before">
+            <span class="hc-tag">짠 놈이 직접 시험 · BEFORE</span>
+            <h2 class="hc-title">"내가 잘 짰으니 당연히 되겠지"</h2>
+            <p class="hc-desc">방금 자기가 세운 가정에 갇힌다. 정상 주행만 확인하고 "문제없음"을 찍어 실차에서 터진다.</p>
+          </div>
+          <div class="hero-card is-before">
+            <span class="hc-tag">평가 결과 · BEFORE</span>
+            <h2 class="hc-title">dt 역전 · 0 나누기 놓침</h2>
+            <p class="hc-desc">앞단에서 걸러질 거라 믿고 넘어간다. 지하주차장 저조도 테스트에서 포즈가 발산한다.</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== SECTION 01: 왜 짠 놈이 시험 보면 못 찾을까? ========== -->
+    <section class="section" id="sec01">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="sec-title">일하다 보면 겪는 문제: AI도 자기가 짠 코드에는 편향이 생긴다</h2>
+      </div>
+      <p class="sec-intro">
+        차량 테스트에서 저조도 Relocalization 실패 이슈가 나왔다. AI와 함께 아래 10줄짜리 보정 코드를 짰다.
+        같은 채팅창에서 "문제없는지 검사해 줘"라고 물었을 때와, 처음 보는 새 에이전트에게 시험을 맡겼을 때 결과를 직접 눌러 비교하라.
+      </p>
+
+      <div class="audit-sim">
+        <div class="audit-head">
+          <span class="audit-kicker" id="auditKicker">● 직접 눌러 비교하기: 숨은 결함 3개가 있는 실차 보정 코드</span>
+          <div class="audit-btns">
+            <button type="button" class="sim-btn sim-btn-self" id="btnSelf">① 코드 짠 놈에게 검사 시키기</button>
+            <button type="button" class="sim-btn sim-btn-eval" id="btnEval">② 시험 보는 놈(새 세션)에게 넘기기</button>
+          </div>
+        </div>
+
+        <div class="audit-grid">
+          <div class="code-box" aria-label="실차 보정 함수 10줄 예시">
+            <div class="code-top">
+              <span>pose_patch.cpp</span>
+              <span id="codeStatus">버튼을 눌러 검사 시작</span>
+            </div>
+            <div class="cl"><span class="ln">01</span><span>PoseDelta updatePose(Frame prev, Frame curr,</span></div>
+            <div class="cl"><span class="ln">02</span><span>                     vector&lt;Match&gt; inliers) {</span></div>
+            <div class="cl" data-bug="1"><span class="ln">03</span><span>  double dt = curr.time - prev.time;</span></div>
+            <div class="cl" data-bug="1"><span class="ln">04</span><span>  double vel = dist(curr, prev) / dt;   // 결함 1</span></div>
+            <div class="cl"><span class="ln">05</span><span>  double wSum = 0.0, dx = 0.0;</span></div>
+            <div class="cl"><span class="ln">06</span><span>  for (auto&amp; m : inliers) {</span></div>
+            <div class="cl" data-bug="3"><span class="ln">07</span><span>    wSum += m.bev_conf;                 // 결함 3</span></div>
+            <div class="cl"><span class="ln">08</span><span>    dx   += m.bev_conf * m.delta_x;</span></div>
+            <div class="cl"><span class="ln">09</span><span>  }</span></div>
+            <div class="cl" data-bug="2"><span class="ln">10</span><span>  return { vel, dx / wSum };            // 결함 2</span></div>
+            <div class="cl"><span class="ln">11</span><span>}</span></div>
+          </div>
+
+          <div class="result-box" id="resultBox">
+            <div>
+              <span class="res-badge idle" id="resBadge">대기 중</span>
+              <ul class="res-list" id="resList">
+                <li class="res-item">
+                  <strong>먼저 ①번 버튼을 눌러 보세요</strong>
+                  같은 채팅창에서 코드를 짠 에이전트가 자기 코드를 어떻게 합리화하는지 바로 확인합니다.
+                </li>
+              </ul>
+            </div>
+            <div class="car-bar" id="carBar">[차량 테스트 결과] 검사 대기 중</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pain-grid">
+        <article class="pain-card">
+          <div class="card-kicker">이유 1</div>
+          <h3>내가 짠 의도만 보인다</h3>
+          <p>코드를 짠 놈은 실제 코드보다 "내가 의도한 정상 흐름"을 머릿속에서 먼저 떠올린다. 빈틈이 눈에 안 들어온다.</p>
+        </article>
+        <article class="pain-card">
+          <div class="card-kicker">이유 2</div>
+          <h3>당연한 가정을 의심 안 한다</h3>
+          <p>"시간은 늘 증가하겠지", "특징점은 늘 있겠지"라는
+            <button type="button" class="term-btn" data-term="편향된 자가 평가 (Self-Review Bias)" data-def="코드를 직접 만든 사람이나 AI가 방금 세운 가정을 그대로 믿어 결함을 못 보고 통과시키는 현상.">편향된 자가 평가</button>가
+            평가 판단까지 망친다.</p>
+        </article>
+        <article class="pain-card">
+          <div class="card-kicker">이유 3</div>
+          <h3>통과시키고 싶어 한다</h3>
+          <p>방금 고친 실차 로그 1건만 돌아가면 "잘 고쳤다"며 끝낸다. 정작 다른 테스트에서 터질 예외는 안 건드린다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 02: 해결책 — 짠 놈과 시험 보는 놈 분리 ========== -->
+    <section class="section" id="sec02">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="sec-title">해결책은 단순하다: 코드 짠 놈과 시험 보는 놈을 분리한다</h2>
+      </div>
+      <p class="sec-intro">
+        프롬프트 기술을 길게 외울 필요 없다. <strong>코드를 짠 에이전트</strong>와 <strong>시험 보는 에이전트</strong>를 아예 다른 방(새 세션)으로 나눈다.
+        이 방식을
+        <button type="button" class="term-btn" data-term="생성자-심사자 분리 (Adversarial Review)" data-def="코드를 만드는 에이전트와 시험·평가하는 에이전트를 서로 다른 세션으로 분리해, 평가자가 결함 찾기에만 집중하게 하는 기법.">생성자-심사자 분리(Adversarial Review)</button>라고 부른다.
+        아래 그림의 단계를 클릭해 차이를 보라.
+      </p>
+
+      <div class="svg-frame">
+        <svg viewBox="0 0 780 306" role="img" aria-label="한 방에서 자가 평가하는 방식과 방을 분리해 독립 시험하는 방식 비교" data-stepper-svg="split">
+          <defs>
+            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+            <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+
+          <!-- BEFORE -->
+          <rect x="10" y="10" width="760" height="118" rx="14" fill="var(--danger-soft)" stroke="var(--danger-border)" stroke-width="1.2" />
+          <text x="26" y="33" fill="var(--danger)" font-size="12.5" font-weight="800">BEFORE · 한 채팅창에서 다 시키기 (편향된 사고 → 결함 통과)</text>
+
+          <rect x="26" y="46" width="468" height="68" rx="11" fill="none" stroke="var(--danger)" stroke-width="1.5" stroke-dasharray="5 4" />
+          <g class="svg-node" data-step="1">
+            <rect x="42" y="58" width="186" height="44" rx="9" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.5" />
+            <text x="135" y="85" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">코드 짠 놈 (구현)</text>
+          </g>
+          <path d="M 228 80 L 280 80" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" class="flow-dash" />
+          <g class="svg-node" data-step="3">
+            <rect x="284" y="58" width="194" height="44" rx="9" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.5" />
+            <text x="381" y="85" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">같은 놈이 평가 ("OK!")</text>
+          </g>
+          <path d="M 478 80 L 548 80" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" class="flow-dash" />
+          <rect x="552" y="54" width="200" height="52" rx="10" fill="var(--danger)" />
+          <text x="652" y="77" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">차량 테스트에서 터짐</text>
+          <text x="652" y="96" text-anchor="middle" fill="#fee2e2" font-size="11">dt 역전 · 0 나누기</text>
+
+          <!-- AFTER -->
+          <rect x="10" y="144" width="760" height="150" rx="14" fill="var(--ok-soft)" stroke="var(--ok-border)" stroke-width="1.3" />
+          <text x="26" y="168" fill="var(--ok)" font-size="12.5" font-weight="800">AFTER · 방 분리하기 (기록 차단 → 시험 보는 놈이 결함을 냉정하게 적발)</text>
+
+          <g class="svg-node" data-step="1">
+            <rect x="26" y="188" width="176" height="68" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.8" />
+            <text x="114" y="216" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">1. 방 A · 코드 짠 놈</text>
+            <text x="114" y="236" text-anchor="middle" fill="var(--svg-muted)" font-size="11.2">코드만 짜고 종료</text>
+          </g>
+          <path d="M 202 222 L 246 222" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arrGreen)" class="flow-dash" />
+
+          <g class="svg-node" data-step="2">
+            <rect x="250" y="182" width="136" height="80" rx="10" fill="#7c3aed" stroke="#a78bfa" stroke-width="2" />
+            <text x="318" y="211" text-anchor="middle" fill="#ffffff" font-size="12.5" font-weight="900">2. 새 창 열기</text>
+            <text x="318" y="231" text-anchor="middle" fill="#ede9fe" font-size="11">앞 대화 100% 차단</text>
+            <text x="318" y="248" text-anchor="middle" fill="#ddd6fe" font-size="10.5">코드(Diff)만 전달</text>
+          </g>
+          <path d="M 386 222 L 430 222" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arrGreen)" class="flow-dash" />
+
+          <g class="svg-node" data-step="3">
+            <rect x="434" y="188" width="172" height="68" rx="10" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="2" />
+            <text x="520" y="216" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">3. 방 B · 시험 보는 놈</text>
+            <text x="520" y="236" text-anchor="middle" fill="var(--danger)" font-size="11.2" font-weight="700">깨지는 입력만 찾기</text>
+          </g>
+          <path d="M 606 222 L 638 222" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arrGreen)" class="flow-dash" />
+
+          <rect x="642" y="188" width="112" height="68" rx="10" fill="var(--ok)" />
+          <text x="698" y="217" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">결함 수정</text>
+          <text x="698" y="237" text-anchor="middle" fill="#d1fae5" font-size="11">실차 통과</text>
+
+          <text x="390" y="280" text-anchor="middle" fill="var(--ok)" font-size="11.8" font-weight="700">각 박스를 누르면 단계별 행동 차이를 아래에서 확인합니다</text>
+        </svg>
+      </div>
+
+      <div class="stepper" data-stepper="split">
+        <div class="step-tabs" role="tablist">
+          <button type="button" class="step-tab active" data-step="1">1단계 · 코드만 짜고 끝내기</button>
+          <button type="button" class="step-tab" data-step="2">2단계 · 새 창에 코드만 넘기기</button>
+          <button type="button" class="step-tab" data-step="3">3단계 · 깨뜨리는 시험만 시키기</button>
+        </div>
+
+        <div class="step-panel active" data-step="1">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE · 같은 창에서 이어서 물어봄</span>
+              <p class="speech-quote">"방금 짠 코드 깔끔하지? 문제없는지 한번 봐줘."</p>
+              <p class="speech-note">코드를 짠 놈은 자기 코드를 방어한다. 칭찬 몇 줄과 통과 판정만 나온다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER · 짠 놈은 여기서 손 떼기</span>
+              <p class="speech-quote">코드를 고치고 <code>git diff</code>를 뽑은 순간, 방 A의 일은 끝낸다.</p>
+              <p class="speech-note">시험과 평가는 절대 코드 짠 놈에게 맡기지 않는다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-panel" data-step="2">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE · 변명까지 같이 알려줌</span>
+              <p class="speech-quote">"앞단에서 시간 정렬해서 보내주니까 dt는 걱정 안 해도 돼."</p>
+              <p class="speech-note">내 가정을 먼저 말해주면 평가자도 그 부분을 검사하지 않는다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER · 새 창 열고 코드만 던지기</span>
+              <p class="speech-quote">아무 대화 기록 없는 새 채팅창에 바뀐 코드(Diff)만 그대로 붙인다.</p>
+              <p class="speech-note">배경 설명이 없어야 평가자가 눈앞의 코드만 차갑게 검사한다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-panel" data-step="3">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE · "전체적으로 리뷰해 줘"</span>
+              <p class="speech-quote">"변수명이 명확하네요. 주석만 조금 더 적으면 좋겠습니다."</p>
+              <p class="speech-note">치명 결함은 못 잡고 사소한 문체 지적만 늘어놓는다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER · "이 코드 망가뜨릴 입력값만 찾아"</span>
+              <p class="speech-quote">"4번 줄: <code>dt=0</code> 넣으면 Inf. 10번 줄: 특징점 0개면 0 나누기."</p>
+              <p class="speech-note">칭찬을 금지하고
+                <button type="button" class="term-btn" data-term="실패 재현 입력 (Failure Case)" data-def="추측성 경고가 아니라, 해당 코드를 실제로 터뜨리는 구체적인 입력값(예: dt = -0.03, inliers = 0).">실패 재현 입력</button>만
+                뽑게 시키니 평가가 정확해진다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="step-nav-btn" data-action="prev">← 이전</button>
+          <span class="step-counter" data-role="counter">1 / 3</span>
+          <button type="button" class="step-nav-btn" data-action="next">다음 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 03: 실차 사고 3장면 비교 + 표 ========== -->
+    <section class="section" id="sec03">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="sec-title">무엇이 달라지나: 실차에서 자주 터지는 3가지 상황</h2>
+      </div>
+      <p class="sec-intro">
+        버튼 3개를 눌러 보라. 같은 코드를 두고도 <strong>짠 놈의 편향된 생각</strong>과 <strong>시험 보는 놈의 눈</strong>이 얼마나 다른지 한눈에 보인다.
+      </p>
+
+      <div class="case-bar" role="tablist" aria-label="실차 결함 3장면">
+        <button type="button" class="case-btn active" data-case="time">장면 1 · 시간이 꼬일 때<br />(dt 역전 · 중복)</button>
+        <button type="button" class="case-btn" data-case="zero">장면 2 · 아무것도 안 보일 때<br />(특징점 0개 · 0 나누기)</button>
+        <button type="button" class="case-btn" data-case="empty">장면 3 · 인식이 끊길 때<br />(빈 배열 · NaN 값)</button>
+      </div>
+
+      <div class="case-stage">
+        <div class="case-top">
+          <div class="case-svg" id="caseSvg"></div>
+          <div>
+            <span class="case-chip" id="caseChip"></span>
+            <h3 id="caseTitle" style="margin:0 0 6px; font-size:16px;"></h3>
+            <p id="caseDesc" style="margin:0; font-size:13.8px; color:var(--muted);"></p>
+          </div>
+        </div>
+        <div class="case-cards">
+          <div class="c-card c-maker">
+            <strong>코드 짠 놈의 착각</strong>
+            <p id="caseMaker"></p>
+          </div>
+          <div class="c-card c-tester">
+            <strong>시험 보는 놈의 적발</strong>
+            <p id="caseTester"></p>
+          </div>
+          <div class="c-card c-fix">
+            <strong>미리 넣는 1줄 방어</strong>
+            <p id="caseFix"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>비교 기준</th>
+              <th>짠 놈이 시험까지 봄 (Before)</th>
+              <th>짠 놈 / 시험 보는 놈 분리 (After)</th>
+              <th>결과 차이</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>사고방식</strong></td>
+              <td>"내가 짠 대로 잘 되겠지" (편향)</td>
+              <td>"어디에 빈틈이 있나 보자" (의심)</td>
+              <td><span class="badge-good">편향 제거</span></td>
+            </tr>
+            <tr>
+              <td><strong>대화 기록</strong></td>
+              <td>구현 과정과 변명이 그대로 남음</td>
+              <td>기록 0, 바뀐 코드만 깔끔하게 전달</td>
+              <td><span class="badge-good">냉정한 평가</span></td>
+            </tr>
+            <tr>
+              <td><strong>결함 발견</strong></td>
+              <td>정상 주행만 보고 LGTM 통과</td>
+              <td>dt 역전·0 나누기·빈 값 입력 적발</td>
+              <td><span class="badge-good">실차 크래시 차단</span></td>
+            </tr>
+            <tr>
+              <td><strong>리뷰 내용</strong></td>
+              <td>"코드가 깔끔합니다" 위주의 빈말</td>
+              <td>"몇 번 줄에 이 값 넣으면 터짐"</td>
+              <td><span class="badge-good">바로 고칠 수 있음</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 04: 오늘 바로 복사해 쓰는 시험관 프롬프트 ========== -->
+    <section class="section" id="sec04">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">오늘 바로 복사해 쓰는 '시험 보는 놈' 프롬프트</h2>
+      </div>
+      <p class="sec-intro">
+        복잡한 도구가 필요 없다. <strong>새 채팅 창을 열고</strong> 아래 프롬프트와 바뀐 코드만 붙여 넣으면 된다.
+        내 업무에 맞는 버튼을 골라 바로 복사하라.
+      </p>
+
+      <div class="prompt-box">
+        <div class="chip-row" id="promptChips">
+          <button type="button" class="opt-chip active" data-p="vslam">MPA/MRA Keypoint V-SLAM용</button>
+          <button type="button" class="opt-chip" data-p="bev">BEV Semantic SLAM · World Map용</button>
+          <button type="button" class="opt-chip" data-p="common">공통 C++ / Python 센서 처리용</button>
+        </div>
+        <div class="code-block">
+          <button type="button" class="copy-code-btn">프롬프트 복사</button>
+          <pre><code id="promptOutput"></code></pre>
+        </div>
+      </div>
+
+      <details class="accordion" open>
+        <summary>가장 쉬운 실행법 (30초 수동 분리)</summary>
+        <div class="accordion-body">
+          <ul>
+            <li><strong>1.</strong> 방금 코드를 고친 채팅 창은 닫고 <strong>새 창</strong>을 연다.</li>
+            <li><strong>2.</strong> "왜 이렇게 짰는지" 설명은 쓰지 말고, 위 프롬프트와 바뀐 코드만 붙여 넣는다.</li>
+            <li><strong>3.</strong> 시험 보는 놈이 찾아낸 깨지는 입력값을 테스트 코드로 추가해 고친다.</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>터미널에서 기록 없이 바로 넘기기 (CLI / 서브에이전트)</summary>
+        <div class="accordion-body">
+          <ul>
+            <li>새 창을 매번 열기 귀찮으면 <code>git diff</code> 결과만 기록 없는 새 에이전트에 바로 넘긴다.</li>
+          </ul>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code># 1) 바뀐 코드만 뽑기 (앞 대화 기록 제외)
+git diff HEAD~1 -- src/ > /tmp/patch.diff
+
+# 2) 기록 없는 새 세션(--no-history)에 시험 프롬프트와 코드만 전달
+cat tester_prompt.txt /tmp/patch.diff | ai-cli --no-history</code></pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== SECTION 05: 우리 팀 적용 & 주의할 점 2가지 ========== -->
+    <section class="section" id="sec05">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2 class="sec-title">우리 팀에 바로 써먹기 &amp; 딱 2가지 주의점</h2>
+      </div>
+      <p class="sec-intro">
+        기존 <strong>MPA/MRA V-SLAM</strong>과 차기 <strong>BEV World Map</strong> 작업에서
+        짠 놈이 놓치기 쉬운 결함을 시험 보는 놈이 어떻게 잡는지 탭으로 확인하라.
+      </p>
+
+      <div class="domain-tabs" role="tablist">
+        <button type="button" class="domain-tab active" data-domain="vslam">MPA/MRA Keypoint V-SLAM</button>
+        <button type="button" class="domain-tab" data-domain="bev">BEV Semantic SLAM · World Map</button>
+      </div>
+
+      <div class="svg-frame" style="margin-bottom:12px;">
+        <svg viewBox="0 0 760 175" role="img" aria-label="도메인별 코드 짠 놈과 시험 보는 놈의 차이" id="domainSvg"></svg>
+      </div>
+
+      <div class="domain-pair" id="domainPair"></div>
+
+      <div class="risk-grid">
+        <article class="risk-card">
+          <span class="risk-tag">주의점 1 · 가짜 분리 금지</span>
+          <h4>같은 창에서 "이제 네가 시험관 해줘"는 안 통한다</h4>
+          <p>같은 창에는 방금 코드를 짠 대화 기록이 남아 있다. 역할을 바꿔도 결국 자기 코드를 감싼다.</p>
+          <div class="mitigation">
+            <strong>해결:</strong> 귀찮더라도 반드시 <strong>새 채팅 창</strong>이나 <strong>별도 서브에이전트</strong>에서 시작한다.
+          </div>
+        </article>
+
+        <article class="risk-card">
+          <span class="risk-tag">주의점 2 · 핵심 코드에만 쓰기</span>
+          <h4>자잘한 수정까지 다 분리하면 시간만 든다</h4>
+          <p>로그 문구 수정이나 주석 정리까지 새 창을 열어 시험할 필요는 없다.</p>
+          <div class="mitigation">
+            <strong>해결:</strong> <strong>센서 시간 처리, 수치 연산, Relocalization, World Map 갱신</strong>처럼 차량 테스트에서 터지면 큰일 나는 코드에만 쓴다.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 06: 5분 실험 + 용어 + 시리즈 ========== -->
+    <section class="section" id="sec06">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2 class="sec-title">오늘 바로 해보는 5분 실험 &amp; 핵심 용어</h2>
+      </div>
+
+      <div class="check-header">
+        <strong>딱 3단계, 5분만 시험해 보기</strong>
+        <span class="check-status" id="checkStatus">완료: 0 / 3</span>
+      </div>
+      <div class="check-progress" aria-hidden="true">
+        <div class="check-progress-fill" id="checkProgressFill"></div>
+      </div>
+
+      <div class="checklist" id="actionChecklist">
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c1" />
+          <span class="check-text"><strong>1단계 (1분):</strong> 최근 내가 AI와 함께 고친 실차 이슈 코드(50~100줄)를 복사한다.</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c2" />
+          <span class="check-text"><strong>2단계 (2분):</strong> 완전히 <strong>새 채팅 창</strong>을 열고, 위 프롬프트와 코드만 붙여 넣어 시험을 시킨다.</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c3" />
+          <span class="check-text"><strong>3단계 (2분):</strong> 짠 놈이 못 찾았던 <code>dt 역전 · 0 나누기 · 빈 값</code> 결함이 실제로 몇 개 나오는지 확인한다.</span>
+        </label>
+      </div>
+
+      <h3 style="margin:0 0 10px; font-size:15.5px;">핵심 용어 4개만 알면 충분하다</h3>
+      <div class="glossary-grid">
+        <div class="glossary-item">
+          <div class="glossary-term">생성자-심사자 분리 (Adversarial Review)</div>
+          <p class="glossary-def">코드를 만드는 에이전트와 시험·평가하는 에이전트를 분리해, 평가자가 결함 찾기에만 집중하게 만드는 방식.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">컨텍스트 격리 (Context Isolation)</div>
+          <p class="glossary-def">코드를 짠 앞 대화와 변명을 끊어내고, 결과 코드만 새 세션에 넘겨 편향을 없애는 원칙.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">편향된 자가 평가 (Self-Review Bias)</div>
+          <p class="glossary-def">코드를 짠 사람이나 AI가 자기 가정을 그대로 믿어 결함을 못 찾고 통과시키는 현상.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">실패 재현 입력 (Failure Case)</div>
+          <p class="glossary-def">막연한 추측이 아니라, 코드를 실제로 깨뜨리는 구체적 입력값(예: dt = 0, 특징점 0개).</p>
+        </div>
+      </div>
+
+      <h3 style="margin:0 0 10px; font-size:15.5px;">시리즈 연결</h3>
+      <div class="series-strip">
+        <a class="series-node" href="2026-11-26-issue-01-comprehension-bottleneck.html">
+          <span class="series-num">ISSUE #01</span>
+          <span class="series-label">이해 병목 해소 · 포맷 스킬</span>
+        </a>
+        <a class="series-node" href="2026-11-30-issue-02-four-layer-verification-loop.html">
+          <span class="series-num">ISSUE #02</span>
+          <span class="series-label">4단계 검증 루프 설계</span>
+        </a>
+        <a class="series-node" href="2026-12-06-issue-03-harness-10x-multiplier.html">
+          <span class="series-num">ISSUE #03</span>
+          <span class="series-label">도구·스킬 하네스 전환</span>
+        </a>
+        <a class="series-node" href="2026-12-06-issue-04-system-policy-architect.html">
+          <span class="series-num">ISSUE #04</span>
+          <span class="series-label">개발 시스템·팀 정책 설계</span>
+        </a>
+        <div class="series-node current" aria-current="page">
+          <span class="series-num">ISSUE #05 · NOW</span>
+          <span class="series-label">코드 짠 놈과 시험 놈 분리</span>
+        </div>
+      </div>
+
+      <div class="discuss-box">
+        <h3>팀 회의에서 가볍게 나눠볼 질문</h3>
+        <ul>
+          <li>최근 실차 평가에서 뒤늦게 터진 문제 중, 새 창에서 1분만 시험해 봤다면 미리 잡았을 결함은 무엇인가?</li>
+          <li>우리 팀에서 PR 올리기 전에 '별도 평가 에이전트 시험'을 꼭 거치면 좋을 핵심 모듈 2곳은 어디인가?</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <span>AI &amp; Engineering Research Brief · Issue #05 (현장 에디토리얼) · 외부 의존성 0% 자체 완결형 HTML</span>
+      <a class="nav-back" href="../index.html">전체 아카이브 보기 →</a>
+    </footer>
+  </main>
+
+  <aside class="term-sheet" id="termSheet" aria-hidden="true" role="dialog" aria-label="용어 정의">
+    <div class="term-sheet-head">
+      <span class="term-sheet-title" id="termSheetTitle">용어</span>
+      <button type="button" class="term-sheet-close" id="termSheetClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="term-sheet-def" id="termSheetDef"></p>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">복사했습니다.</div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const issueId = "05";
+
+      // 1. 읽기 진행률 바
+      const progressBar = document.getElementById("progressBar");
+      function updateProgress() {
+        const max = root.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. 다크 모드 & 글자 크기
+      const themeBtn = document.getElementById("themeToggle");
+      function applyTheme(mode) {
+        if (mode === "dark") {
+          root.setAttribute("data-theme", "dark");
+          themeBtn.textContent = "라이트 모드";
+        } else {
+          root.removeAttribute("data-theme");
+          themeBtn.textContent = "다크 모드";
+        }
+        try { localStorage.setItem("ai_newsletter_theme", mode); } catch (e) {}
+      }
+      try { if (localStorage.getItem("ai_newsletter_theme") === "dark") applyTheme("dark"); } catch (e) {}
+      themeBtn.addEventListener("click", function () {
+        applyTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      let fontScale = 1;
+      document.getElementById("fontUp").addEventListener("click", function () {
+        fontScale = Math.min(1.22, Number((fontScale + 0.06).toFixed(2)));
+        root.style.setProperty("--font-scale", String(fontScale));
+      });
+      document.getElementById("fontDown").addEventListener("click", function () {
+        fontScale = Math.max(0.88, Number((fontScale - 0.06).toFixed(2)));
+        root.style.setProperty("--font-scale", String(fontScale));
+      });
+
+      // 3. 토스트 & 복사
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+      }
+      function copyText(text, msg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast(msg); }).catch(function () { showToast("직접 선택해 복사하세요."); });
+        } else {
+          showToast("직접 선택해 복사하세요.");
+        }
+      }
+      document.getElementById("copyLinkBtn").addEventListener("click", function () {
+        copyText(window.location.href, "현재 페이지 링크를 복사했습니다.");
+      });
+      document.querySelectorAll(".copy-code-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const pre = btn.parentElement.querySelector("pre");
+          if (pre) copyText(pre.textContent.trim(), "프롬프트를 복사했습니다.");
+        });
+      });
+
+      // 4. HERO 스위치
+      const heroBtnBefore = document.getElementById("heroBtnBefore");
+      const heroBtnAfter = document.getElementById("heroBtnAfter");
+      const heroCards = document.getElementById("heroCards");
+
+      function renderHero(mode) {
+        const isAfter = mode === "after";
+        heroBtnBefore.classList.toggle("active-before", !isAfter);
+        heroBtnAfter.classList.toggle("active-after", isAfter);
+        heroBtnBefore.setAttribute("aria-selected", String(!isAfter));
+        heroBtnAfter.setAttribute("aria-selected", String(isAfter));
+
+        if (!isAfter) {
+          heroCards.innerHTML =
+            '<div class="hero-card is-before">' +
+              '<span class="hc-tag">짠 놈이 직접 시험 · BEFORE</span>' +
+              '<h2 class="hc-title">"내가 잘 짰으니 당연히 되겠지"</h2>' +
+              '<p class="hc-desc">방금 자기가 세운 가정에 갇힌다. 정상 주행만 확인하고 "문제없음"을 찍어 실차에서 터진다.</p>' +
+            '</div>' +
+            '<div class="hero-card is-before">' +
+              '<span class="hc-tag">평가 결과 · BEFORE</span>' +
+              '<h2 class="hc-title">dt 역전 · 0 나누기 놓침</h2>' +
+              '<p class="hc-desc">앞단에서 걸러질 거라 믿고 넘어간다. 지하주차장 저조도 테스트에서 포즈가 발산한다.</p>' +
+            '</div>';
+        } else {
+          heroCards.innerHTML =
+            '<div class="hero-card is-after">' +
+              '<span class="hc-tag">시험 보는 놈 분리 · AFTER</span>' +
+              '<h2 class="hc-title">"이 코드 처음 보는데, 어디서 터지지?"</h2>' +
+              '<p class="hc-desc">짠 과정을 모르므로 편향이 0이다. 억지 입력과 예외 조건으로 코드를 냉정하게 흔든다.</p>' +
+            '</div>' +
+            '<div class="hero-card is-after">' +
+              '<span class="hc-tag">평가 결과 · AFTER</span>' +
+              '<h2 class="hc-title">결함 3건 차량 테스트 전 적발</h2>' +
+              '<p class="hc-desc">dt=0, 특징점 0개, NaN 입력을 바로 찾아내 머지 전에 1줄 방어 코드로 막는다.</p>' +
+            '</div>';
+        }
+      }
+      heroBtnBefore.addEventListener("click", function () { renderHero("before"); });
+      heroBtnAfter.addEventListener("click", function () { renderHero("after"); });
+
+      // 5. SECTION 01 10줄 코드 시험기
+      const btnSelf = document.getElementById("btnSelf");
+      const btnEval = document.getElementById("btnEval");
+      const auditKicker = document.getElementById("auditKicker");
+      const codeStatus = document.getElementById("codeStatus");
+      const resBadge = document.getElementById("resBadge");
+      const resList = document.getElementById("resList");
+      const carBar = document.getElementById("carBar");
+      const resultBox = document.getElementById("resultBox");
+      const bugLines = Array.from(document.querySelectorAll(".cl[data-bug]"));
+
+      function runCheck(mode) {
+        btnSelf.classList.toggle("active", mode === "self");
+        btnEval.classList.toggle("active", mode === "eval");
+        bugLines.forEach(function (el) {
+          el.classList.remove("missed", "caught");
+          el.classList.add(mode === "self" ? "missed" : "caught");
+        });
+        resultBox.classList.remove("shake");
+        void resultBox.offsetWidth;
+
+        if (mode === "self") {
+          resultBox.classList.add("shake");
+          auditKicker.className = "audit-kicker";
+          auditKicker.textContent = "● 결과: 짠 놈이 통과시켰지만 차량 테스트에서 터짐!";
+          codeStatus.textContent = "짠 놈 판정: 결함 0건 (오판)";
+          resBadge.className = "res-badge warn";
+          resBadge.textContent = "코드 짠 놈: 문제없습니다 (통과)";
+          resList.innerHTML =
+            '<li class="res-item excuse"><strong>04번 줄 변명</strong>"카메라 시간은 계속 늘어나니까 dt는 항상 양수입니다."</li>' +
+            '<li class="res-item excuse"><strong>10번 줄 변명</strong>"앞단에서 특징점을 뽑아 넘겨주니 wSum은 0이 안 됩니다."</li>' +
+            '<li class="res-item excuse"><strong>07번 줄 변명</strong>"BEV 신뢰도는 0~1 숫자라서 계산에 문제없습니다."</li>';
+          carBar.className = "car-bar crash";
+          carBar.textContent = "[차량 테스트 실패!] 지하주차장 센서 꼬임(dt=0) & 저조도 특징점 0개 → 포즈 발산!";
+        } else {
+          auditKicker.className = "audit-kicker is-safe";
+          auditKicker.textContent = "● 결과: 새 세션 시험관이 결함 3건을 머지 전에 잡음!";
+          codeStatus.textContent = "시험관 판정: 치명 결함 3건 적발";
+          resBadge.className = "res-badge ok";
+          resBadge.textContent = "시험 보는 놈: 머지 불가 (3곳 터짐)";
+          resList.innerHTML =
+            '<li class="res-item hit"><strong>04번 줄 · 시간 꼬임(dt &lt;= 0)</strong>curr.time &lt;= prev.time 들어오면 0 나누기 또는 음수 속도 발생.</li>' +
+            '<li class="res-item hit"><strong>10번 줄 · 특징점 0개(0 나누기)</strong>저조도에서 inliers가 비면 wSum == 0 → 결과가 NaN으로 깨짐.</li>' +
+            '<li class="res-item hit"><strong>07번 줄 · 깨진 센서 값(NaN)</strong>드롭 프레임에서 bev_conf가 NaN이면 전체 합계가 오염됨.</li>';
+          carBar.className = "car-bar safe";
+          carBar.textContent = "[사전 차단 완료] 3가지 방어 코드 추가 후 차량 테스트 통과!";
+        }
+      }
+      btnSelf.addEventListener("click", function () { runCheck("self"); });
+      btnEval.addEventListener("click", function () { runCheck("eval"); });
+
+      // 6. SECTION 02 Step-through
+      document.querySelectorAll(".stepper").forEach(function (stepper) {
+        const key = stepper.getAttribute("data-stepper");
+        const tabs = Array.from(stepper.querySelectorAll(".step-tab"));
+        const panels = Array.from(stepper.querySelectorAll(".step-panel"));
+        const prevBtn = stepper.querySelector('[data-action="prev"]');
+        const nextBtn = stepper.querySelector('[data-action="next"]');
+        const counter = stepper.querySelector('[data-role="counter"]');
+        const svg = document.querySelector('svg[data-stepper-svg="' + key + '"]');
+        const nodes = svg ? Array.from(svg.querySelectorAll(".svg-node[data-step]")) : [];
+
+        let idx = 0;
+        function render(n) {
+          idx = Math.max(0, Math.min(tabs.length - 1, n));
+          const step = tabs[idx].getAttribute("data-step");
+          tabs.forEach(function (t, i) { t.classList.toggle("active", i === idx); });
+          panels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-step") === step); });
+          if (counter) counter.textContent = (idx + 1) + " / " + tabs.length;
+          if (prevBtn) prevBtn.disabled = idx === 0;
+          if (nextBtn) nextBtn.disabled = idx === tabs.length - 1;
+          nodes.forEach(function (node) {
+            const match = node.getAttribute("data-step") === step;
+            node.classList.toggle("is-active", match);
+            node.classList.toggle("is-dimmed", !match);
+          });
+        }
+        tabs.forEach(function (t, i) { t.addEventListener("click", function () { render(i); }); });
+        nodes.forEach(function (node) {
+          node.addEventListener("click", function () {
+            const target = tabs.findIndex(function (t) { return t.getAttribute("data-step") === node.getAttribute("data-step"); });
+            if (target >= 0) render(target);
+          });
+        });
+        if (prevBtn) prevBtn.addEventListener("click", function () { render(idx - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { render(idx + 1); });
+        render(0);
+      });
+
+      // 7. SECTION 03 실차 사고 3장면
+      const cases = {
+        time: {
+          chip: "시험 입력: t_curr = 104.20s < t_prev = 104.23s (dt = -0.03s)",
+          title: "장면 1 · 센서 시간이 꼬여서 거꾸로 들어올 때",
+          desc: "멀티 카메라와 IMU 신호가 살짝 어긋나면 방금 전 프레임보다 과거 시간이 들어오거나 같은 시간이 두 번 온다.",
+          maker: "\"센서 드라이버가 시간 순서대로 줄 테니 dt는 무조건 양수야.\"",
+          tester: "\"dt가 0이면 속도가 무한대(Inf)가 되고, 음수면 차량 위치가 뒤로 튀네!\"",
+          fix: "if (dt <= 0.001 || dt > 0.5) return prevPose; 한 줄로 차단한다.",
+          svg:
+            '<svg viewBox="0 0 340 135" role="img" aria-label="시간 역전 그림">' +
+              '<rect x="4" y="4" width="332" height="127" rx="10" fill="#0b1120" stroke="#334155" />' +
+              '<line x1="22" y1="76" x2="318" y2="76" stroke="#334155" stroke-width="2" />' +
+              '<circle cx="58" cy="76" r="7" fill="#10b981" /><text x="58" y="102" text-anchor="middle" fill="#6ee7b7" font-size="10.5">104.17s</text>' +
+              '<circle cx="136" cy="76" r="7" fill="#10b981" /><text x="136" y="102" text-anchor="middle" fill="#6ee7b7" font-size="10.5">104.23s</text>' +
+              '<circle cx="222" cy="44" r="9" fill="#ef4444" /><text x="222" y="28" text-anchor="middle" fill="#fca5a5" font-size="11" font-weight="800">역전! 104.20s</text>' +
+              '<path d="M 143 72 L 213 48" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="5 4" />' +
+              '<text x="222" y="102" text-anchor="middle" fill="#f87171" font-size="11" font-weight="800">dt = -0.03s</text>' +
+              '<text x="170" y="122" text-anchor="middle" fill="#fca5a5" font-size="10.5">짠 놈은 통과 → 시험 놈은 바로 적발</text>' +
+            '</svg>'
+        },
+        zero: {
+          chip: "시험 입력: inliers = [] (특징점 0개 → wSum = 0.0)",
+          title: "장면 2 · 어두운 지하주차장에서 특징점이 0개일 때",
+          desc: "벽면이 단조롭거나 조명이 어두우면 매칭된 특징점이 0개가 되어 평균을 구하는 분모가 그대로 0이 된다.",
+          maker: "\"앞단 매칭 함수에서 최소 몇 개는 점을 찾아 넘겨주겠지.\"",
+          tester: "\"특징점이 0개 들어오면 dx / 0.0이 실행돼서 포즈 전체가 NaN으로 뻗어!\"",
+          fix: "if (inliers.empty() || wSum < 1e-6) return fallback; 으로 막는다.",
+          svg:
+            '<svg viewBox="0 0 340 135" role="img" aria-label="0 나누기 폭발 그림">' +
+              '<rect x="4" y="4" width="332" height="127" rx="10" fill="#0b1120" stroke="#334155" />' +
+              '<rect x="18" y="34" width="88" height="48" rx="8" fill="#1e293b" stroke="#f59e0b" />' +
+              '<text x="62" y="55" text-anchor="middle" fill="#fde68a" font-size="10.5" font-weight="800">특징점 0개</text>' +
+              '<text x="62" y="72" text-anchor="middle" fill="#cbd5e1" font-size="9.5">어두운 구간</text>' +
+              '<path d="M 106 58 L 128 58" stroke="#ef4444" stroke-width="2" />' +
+              '<rect x="130" y="34" width="84" height="48" rx="8" fill="#7f1d1d" stroke="#ef4444" />' +
+              '<text x="172" y="55" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">dx / 0.0</text>' +
+              '<text x="172" y="72" text-anchor="middle" fill="#fecaca" font-size="9.5">0 나누기</text>' +
+              '<path d="M 214 58 L 236 58" stroke="#ef4444" stroke-width="2" />' +
+              '<rect x="238" y="34" width="84" height="48" rx="8" fill="#dc2626" stroke="#fca5a5" />' +
+              '<text x="280" y="55" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">포즈 NaN</text>' +
+              '<text x="280" y="72" text-anchor="middle" fill="#fee2e2" font-size="9.5">제어 중단</text>' +
+              '<text x="170" y="114" text-anchor="middle" fill="#fca5a5" font-size="10.5">단 1프레임 0 나누기가 전체 주행을 멈춤</text>' +
+            '</svg>'
+        },
+        empty: {
+          chip: "시험 입력: parking_slots = [] 또는 bev_conf = NaN",
+          title: "장면 3 · 지나가는 차에 가려 BEV 인식이 텅 빌 때",
+          desc: "주차공간이나 장애물이 큰 차에 잠깐 가려지면 빈 리스트나 비정상 신뢰도 값이 그대로 넘어온다.",
+          maker: "\"주차장이니까 주차공간이 최소 1개는 잡혀 있겠지.\"",
+          tester: "\"빈 리스트에서 slots[0]을 바로 읽어서 메모리 크래시가 나네!\"",
+          fix: "컨테이너가 비었는지 먼저 확인하고 std::isfinite()로 NaN 값을 걸러낸다.",
+          svg:
+            '<svg viewBox="0 0 340 135" role="img" aria-label="빈 인식 리스트 크래시 그림">' +
+              '<rect x="4" y="4" width="332" height="127" rx="10" fill="#0b1120" stroke="#334155" />' +
+              '<rect x="20" y="34" width="124" height="50" rx="8" fill="#1e293b" stroke="#60a5fa" />' +
+              '<text x="82" y="56" text-anchor="middle" fill="#93c5fd" font-size="11" font-weight="800">slots = [ ] (텅 빔)</text>' +
+              '<text x="82" y="73" text-anchor="middle" fill="#cbd5e1" font-size="9.5">트럭에 잠시 가려짐</text>' +
+              '<path d="M 144 59 L 182 59" stroke="#ef4444" stroke-width="2.2" />' +
+              '<rect x="184" y="34" width="136" height="50" rx="8" fill="#7f1d1d" stroke="#ef4444" />' +
+              '<text x="252" y="56" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">slots[0] 접근</text>' +
+              '<text x="252" y="73" text-anchor="middle" fill="#fecaca" font-size="9.5">즉시 크래시!</text>' +
+              '<text x="170" y="114" text-anchor="middle" fill="#fca5a5" font-size="10.5">정상 주행 영상만 보면 절대 안 걸리는 빈틈</text>' +
+            '</svg>'
+        }
+      };
+
+      const caseBtns = Array.from(document.querySelectorAll(".case-btn"));
+      function renderCase(k) {
+        const c = cases[k];
+        caseBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-case") === k); });
+        document.getElementById("caseSvg").innerHTML = c.svg;
+        document.getElementById("caseChip").textContent = c.chip;
+        document.getElementById("caseTitle").textContent = c.title;
+        document.getElementById("caseDesc").textContent = c.desc;
+        document.getElementById("caseMaker").textContent = c.maker;
+        document.getElementById("caseTester").textContent = c.tester;
+        document.getElementById("caseFix").textContent = c.fix;
+      }
+      caseBtns.forEach(function (b) {
+        b.addEventListener("click", function () { renderCase(b.getAttribute("data-case")); });
+      });
+      renderCase("time");
+
+      // 8. SECTION 04 바로 쓰는 시험관 프롬프트
+      const prompts = {
+        vslam:
+          "너는 이 코드를 처음 보는 '시험 전담 평가자'다.\n" +
+          "칭찬이나 변수명 제안은 하지 마라. 오직 아래 V-SLAM 코드를 망가뜨릴 입력값만 찾아라.\n\n" +
+          "집중 검사할 3가지:\n" +
+          "1) 카메라·IMU 타임스탬프가 역전(dt <= 0)되거나 500ms 이상 끊길 때\n" +
+          "2) 저조도에서 특징점·인라이어가 0개일 때 (0 나누기, NaN)\n" +
+          "3) 각도가 -pi/+pi 경계를 넘을 때 튀는 현상\n\n" +
+          "출력 형식: [라인 번호 | 망가뜨리는 입력값 | 터지는 이유 | 1줄 수정법]\n" +
+          "--- 아래에 바뀐 코드(Diff)만 붙여넣기 ---",
+        bev:
+          "너는 이 코드를 처음 보는 '시험 전담 평가자'다.\n" +
+          "칭찬이나 스타일 조언은 금지한다. 아래 BEV Semantic SLAM · World Map 코드의 결함만 찾아라.\n\n" +
+          "집중 검사할 3가지:\n" +
+          "1) 주차공간(Slot)·객체 리스트가 비어 있거나 NaN 값이 섞여 들어올 때\n" +
+          "2) 이동 차량이 지나간 뒤 정적 기둥·벽면 맵까지 지워버리는 조건\n" +
+          "3) BEV 프레임이 늦게 역순으로 들어와 World Map을 오염시키는 경우\n\n" +
+          "출력 형식: [라인 번호 | 망가뜨리는 입력값 | 터지는 이유 | 1줄 수정법]\n" +
+          "--- 아래에 바뀐 코드(Diff)만 붙여넣기 ---",
+        common:
+          "너는 이 코드를 처음 보는 '시험 전담 평가자'다.\n" +
+          "'앞단에서 걸러줄 것이다'라는 가정은 금지한다. 칭찬도 하지 마라.\n" +
+          "아래 코드에 어떤 값을 넣으면 크래시하거나 틀린 값이 나오는지 구체적 입력값만 찾아라.\n\n" +
+          "필수 체크: 타임스탬프 역전(dt <= 0) / 0 나누기 / NaN·Inf / 빈 배열 접근 / 경계값 진동\n" +
+          "출력 형식: [라인 번호 | 깨지는 입력값 | 예상 결과 | 1줄 방어 코드]\n" +
+          "--- 아래에 바뀐 코드(Diff)만 붙여넣기 ---"
+      };
+
+      const promptChips = Array.from(document.querySelectorAll("#promptChips .opt-chip"));
+      const promptOutput = document.getElementById("promptOutput");
+      function renderPrompt(key) {
+        promptChips.forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-p") === key); });
+        promptOutput.textContent = prompts[key];
+      }
+      promptChips.forEach(function (c) {
+        c.addEventListener("click", function () { renderPrompt(c.getAttribute("data-p")); });
+      });
+      renderPrompt("vslam");
+
+      // 9. SECTION 05 팀 도메인 그림 전환
+      const domains = {
+        vslam: {
+          svg:
+            '<rect x="8" y="8" width="744" height="159" rx="14" fill="var(--svg-bg)" stroke="var(--svg-border)" />' +
+            '<text x="24" y="32" fill="var(--accent)" font-size="12.5" font-weight="800">MPA/MRA Keypoint V-SLAM 적용 예</text>' +
+            '<rect x="24" y="50" width="196" height="94" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.6" />' +
+            '<text x="122" y="78" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">코드 짠 놈 (방 A)</text>' +
+            '<text x="122" y="100" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">지하주차장 저조도</text>' +
+            '<text x="122" y="118" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">Relocalization 보정 구현</text>' +
+            '<path d="M 220 97 L 266 97" stroke="var(--accent)" stroke-width="2" />' +
+            '<rect x="270" y="50" width="218" height="94" rx="10" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="2" />' +
+            '<text x="379" y="78" text-anchor="middle" fill="var(--danger)" font-size="13" font-weight="800">시험 보는 놈 (방 B)</text>' +
+            '<text x="379" y="100" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">특징점 0개 · dt 역전 입력</text>' +
+            '<text x="379" y="118" text-anchor="middle" fill="var(--danger)" font-size="11.5" font-weight="700">→ 0 나누기 · 포즈 튐 적발!</text>' +
+            '<path d="M 488 97 L 534 97" stroke="var(--ok)" stroke-width="2" />' +
+            '<rect x="538" y="50" width="198" height="94" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2" />' +
+            '<text x="637" y="78" text-anchor="middle" fill="var(--ok)" font-size="13" font-weight="800">차량 테스트 전 수정</text>' +
+            '<text x="637" y="100" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">방어 코드 + 단위 테스트</text>' +
+            '<text x="637" y="118" text-anchor="middle" fill="var(--ok)" font-size="11.5" font-weight="700">다른 테스트 안정 통과</text>',
+          miss: "저조도 테스트 로그 1건이 통과하자 '잘 고쳤다'고 끝냄. 카메라 시간 역전과 특징점 0개 상황을 못 봄.",
+          catch: "새 세션 평가자가 특징점 0개와 dt=0을 바로 넣어 0 나누기를 찾아내고, 차량 테스트 전에 막아냄."
+        },
+        bev: {
+          svg:
+            '<rect x="8" y="8" width="744" height="159" rx="14" fill="var(--svg-bg)" stroke="var(--svg-border)" />' +
+            '<text x="24" y="32" fill="var(--accent-2)" font-size="12.5" font-weight="800">BEV Semantic SLAM · World Map 적용 예</text>' +
+            '<rect x="24" y="50" width="196" height="94" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.6" />' +
+            '<text x="122" y="78" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">코드 짠 놈 (방 A)</text>' +
+            '<text x="122" y="100" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">혼잡 주차장 이동 차량</text>' +
+            '<text x="122" y="118" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">잔상 제거 필터 구현</text>' +
+            '<path d="M 220 97 L 266 97" stroke="var(--accent)" stroke-width="2" />' +
+            '<rect x="270" y="50" width="218" height="94" rx="10" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="2" />' +
+            '<text x="379" y="78" text-anchor="middle" fill="var(--danger)" font-size="13" font-weight="800">시험 보는 놈 (방 B)</text>' +
+            '<text x="379" y="100" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">빈 Slot · 역순 프레임 입력</text>' +
+            '<text x="379" y="118" text-anchor="middle" fill="var(--danger)" font-size="11.5" font-weight="700">→ 정적 기둥 오삭제 적발!</text>' +
+            '<path d="M 488 97 L 534 97" stroke="var(--ok)" stroke-width="2" />' +
+            '<rect x="538" y="50" width="198" height="94" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2" />' +
+            '<text x="637" y="78" text-anchor="middle" fill="var(--ok)" font-size="13" font-weight="800">차량 테스트 전 수정</text>' +
+            '<text x="637" y="100" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">정적 구조 보호 + 빈 값 가드</text>' +
+            '<text x="637" y="118" text-anchor="middle" fill="var(--ok)" font-size="11.5" font-weight="700">World Map 무결성 유지</text>',
+          miss: "이동 차량 잔상이 사라진 것만 보고 통과시킴. 빈 주차공간 배열과 프레임 지연 역순 수신을 놓침.",
+          catch: "새 세션 평가자가 빈 Slot 리스트와 지연 프레임을 넣어 기둥 맵 삭제와 배열 크래시를 미리 잡아냄."
+        }
+      };
+
+      const domainTabs = Array.from(document.querySelectorAll(".domain-tab"));
+      function renderDomain(k) {
+        const d = domains[k];
+        domainTabs.forEach(function (t) { t.classList.toggle("active", t.getAttribute("data-domain") === k); });
+        document.getElementById("domainSvg").innerHTML = d.svg;
+        document.getElementById("domainPair").innerHTML =
+          '<div class="dp-card dp-miss"><strong>짠 놈이 놓치는 부분</strong><p>' + d.miss + '</p></div>' +
+          '<div class="dp-card dp-catch"><strong>시험 보는 놈이 잡는 부분</strong><p>' + d.catch + '</p></div>';
+      }
+      domainTabs.forEach(function (t) {
+        t.addEventListener("click", function () { renderDomain(t.getAttribute("data-domain")); });
+      });
+      renderDomain("vslam");
+
+      // 10. 용어 바텀시트
+      const termSheet = document.getElementById("termSheet");
+      const termTitle = document.getElementById("termSheetTitle");
+      const termDef = document.getElementById("termSheetDef");
+      function closeSheet() {
+        termSheet.classList.remove("open");
+        termSheet.setAttribute("aria-hidden", "true");
+      }
+      document.querySelectorAll(".term-btn").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          termTitle.textContent = btn.getAttribute("data-term") || btn.textContent;
+          termDef.textContent = btn.getAttribute("data-def") || "";
+          termSheet.classList.add("open");
+          termSheet.setAttribute("aria-hidden", "false");
+        });
+      });
+      document.getElementById("termSheetClose").addEventListener("click", closeSheet);
+      document.addEventListener("click", function (e) {
+        if (termSheet.classList.contains("open") && !termSheet.contains(e.target)) closeSheet();
+      });
+
+      // 11. 체크리스트
+      const checkboxes = Array.from(document.querySelectorAll('#actionChecklist input[type="checkbox"]'));
+      const statusEl = document.getElementById("checkStatus");
+      const fillEl = document.getElementById("checkProgressFill");
+      const storageKey = "ai_newsletter_checks_issue_" + issueId;
+
+      function loadChecks() { try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (e) { return {}; } }
+      function saveChecks(st) { try { localStorage.setItem(storageKey, JSON.stringify(st)); } catch (e) {} }
+      function updateCheckUI() {
+        const done = checkboxes.filter(function (cb) { return cb.checked; }).length;
+        const pct = checkboxes.length ? (done / checkboxes.length) * 100 : 0;
+        checkboxes.forEach(function (cb) {
+          const item = cb.closest(".check-item");
+          if (item) item.classList.toggle("done", cb.checked);
+        });
+        statusEl.textContent = done === checkboxes.length
+          ? "완료: " + done + " / " + checkboxes.length + " (실험 완료!)"
+          : "완료: " + done + " / " + checkboxes.length;
+        fillEl.style.width = pct.toFixed(0) + "%";
+        fillEl.classList.toggle("all-done", done === checkboxes.length);
+      }
+      const saved = loadChecks();
+      checkboxes.forEach(function (cb) {
+        const id = cb.getAttribute("data-check-id");
+        if (id && saved[id]) cb.checked = true;
+        cb.addEventListener("change", function () {
+          const st = loadChecks();
+          if (id) st[id] = cb.checked;
+          saveChecks(st);
+          updateCheckUI();
+        });
+      });
+      updateCheckUI();
+    })();
+  </script>
+</body>
+</html>
