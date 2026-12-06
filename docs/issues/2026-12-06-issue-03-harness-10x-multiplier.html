@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI Eng #03] 모델을 올려도 10점이 한계인 이유 — 낮은 모델로 100점을 뽑는 '하네스' 전환</title>
+
+  <!-- 카카오톡 링크 공유 미리보기(Open Graph) 메타태그 -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AI &amp; Engineering Research Brief" />
+  <meta property="og:url" content="https://kilsup.github.io/ai_newsletter/issues/2026-12-06-issue-03-harness-10x-multiplier.html" />
+  <meta property="og:title" content="[AI Eng #03] 모델을 올려도 10점이 한계인 이유 — 낮은 모델로 100점을 뽑는 '하네스' 전환" />
+  <meta property="og:description" content="결과가 부족할까 봐 시작부터 Opus 5.5 최대 추론을 켜도 10점이 한계다. 도구·스킬 하네스로 낮은 모델에서 더 적은 토큰으로 100점을 뽑는 5단계 전환." />
+  <meta property="og:image" content="https://kilsup.github.io/ai_newsletter/assets/og-issue-03.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- 아카이브 자동 색인용 메타태그 (update_index.py가 파싱함) -->
+  <meta name="newsletter-issue" content="03" />
+  <meta name="newsletter-date" content="2026-12-06" />
+  <meta name="newsletter-title" content="모델을 올려도 10점이 한계인 이유 — 낮은 모델로 100점을 뽑는 '하네스' 전환" />
+  <meta name="newsletter-summary" content="결과가 부족할까 봐 시작부터 Opus 5.5 최대 추론을 켜도 10점이 한계다. 도구·스킬 하네스로 낮은 모델에서 더 적은 토큰으로 100점을 뽑는 5단계 전환." />
+  <meta name="newsletter-tags" content="Harness Engineering,AI Agent,Skill,Token Efficiency,Process Upgrade" />
+  <meta name="newsletter-sources" content="1" />
+
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok: #059669;
+      --ok-bright: #10b981;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --code-bg: #0b1120;
+      --code-text: #e2e8f0;
+      --svg-bg: #f8fafc;
+      --svg-box: #ffffff;
+      --svg-border: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #64748b;
+      --canvas-bg: #ffffff;
+      --canvas-chrome: #e2e8f0;
+      --hero-bg: linear-gradient(135deg, #0b132b 0%, #132245 55%, #0f2d38 100%);
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.07);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #070d19;
+      --surface: #101827;
+      --surface-2: #1a2436;
+      --border: #26344a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.35);
+      --ok: #34d399;
+      --ok-bright: #10b981;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.35);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.35);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --danger-border: rgba(248, 113, 113, 0.35);
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --svg-bg: #0c1425;
+      --svg-box: #182336;
+      --svg-border: #334155;
+      --svg-text: #f8fafc;
+      --svg-muted: #94a3b8;
+      --canvas-bg: #f8fafc;
+      --canvas-chrome: #334155;
+      --hero-bg: linear-gradient(135deg, #060b19 0%, #101f40 55%, #0a2930 100%);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(15.5px * var(--font-scale));
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 모션 키프레임 */
+    @keyframes pulseGlowOk {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.32), 0 8px 24px rgba(16, 185, 129, 0.16); }
+      50% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0), 0 10px 28px rgba(16, 185, 129, 0.28); }
+    }
+    @keyframes pulseWarnRing {
+      0%, 100% { opacity: 0.95; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.06); }
+    }
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes drawInk {
+      from { stroke-dashoffset: 680; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+    @keyframes burnBar {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.22); }
+    }
+
+    .progress-track { position: fixed; top: 0; left: 0; width: 100%; height: 3.5px; z-index: 100; background: transparent; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 50%, #10b981 100%);
+      transition: width 0.08s linear;
+    }
+
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+
+    .container { max-width: 840px; margin: 0 auto; padding: 26px 16px 92px; }
+
+    /* ========== HERO: 임팩트 다크 그라데이션 + 7~8 vs 10 vs 100 카운트업 ========== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+      margin-bottom: 24px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      top: -90px;
+      right: -70px;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.28) 0%, rgba(59, 130, 246, 0.08) 50%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+    .pill-hero-accent { background: rgba(59, 130, 246, 0.25); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.45); }
+    .pill-hero-ste { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.4); }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(23px, 5vw, 31px);
+      line-height: 1.28;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .hero h1 .hl-100 {
+      background: linear-gradient(90deg, #34d399, #60a5fa);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-lead {
+      margin: 0 0 18px;
+      color: #cbd5e1;
+      font-size: calc(15.2px * var(--font-scale));
+    }
+    .hero .term-btn {
+      background: rgba(96, 165, 250, 0.22);
+      color: #bfdbfe;
+      border-bottom-color: #93c5fd;
+    }
+
+    /* 3단 점수 비교 카드 (시선 집중 + 100점 글로우) */
+    .score-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .score-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      padding: 15px 16px;
+      backdrop-filter: blur(8px);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .score-card:hover { transform: translateY(-3px); }
+    .score-card.tier-mid {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.36);
+    }
+    .score-card.tier-high {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+    }
+    .score-card.tier-harness {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.24) 0%, rgba(37, 99, 235, 0.22) 100%);
+      border: 1.5px solid rgba(52, 211, 153, 0.72);
+      animation: pulseGlowOk 3.2s infinite;
+    }
+    .score-card.tier-harness::after {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; width: 45%; height: 100%;
+      background: linear-gradient(100deg, transparent, rgba(255,255,255,0.16), transparent);
+      animation: shimmerSweep 4.2s infinite;
+      pointer-events: none;
+    }
+    .score-kicker { display: block; font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em; margin-bottom: 4px; }
+    .tier-mid .score-kicker { color: #fcd34d; }
+    .tier-high .score-kicker { color: #fca5a5; }
+    .tier-harness .score-kicker { color: #6ee7b7; }
+    .score-num { font-size: 29px; font-weight: 900; line-height: 1.12; letter-spacing: -0.02em; display: inline-block; }
+    .tier-mid .score-num { color: #fbbf24; }
+    .tier-high .score-num { color: #f87171; }
+    .tier-harness .score-num { color: #34d399; }
+    .score-sub { display: block; margin-top: 6px; font-size: 12.5px; color: #e2e8f0; line-height: 1.45; }
+
+    /* Before / After 선언 배너 (Hero 내부 다크 글래스 스타일) */
+    .shift-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .shift-box { border-radius: 13px; padding: 13px 15px; font-size: 13.8px; color: #f1f5f9; }
+    .shift-before { background: rgba(220, 38, 38, 0.16); border: 1px solid rgba(248, 113, 113, 0.42); }
+    .shift-after { background: rgba(5, 150, 105, 0.18); border: 1px solid rgba(52, 211, 153, 0.48); }
+    .shift-tag { display: block; font-size: 11.5px; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.03em; }
+    .shift-before .shift-tag { color: #fca5a5; }
+    .shift-after .shift-tag { color: #6ee7b7; }
+
+    /* 공통 섹션 */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      animation: fadeSlideUp 0.35s ease;
+    }
+    .sec-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 14px; }
+    .sec-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 900;
+      color: #ffffff;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      padding: 3px 9px;
+      border-radius: 8px;
+    }
+    .sec-title { margin: 0; font-size: 19.5px; line-height: 1.35; letter-spacing: -0.015em; }
+    .sec-intro { margin: 0 0 14px; color: var(--muted); font-size: 14.5px; }
+
+    /* ========== SECTION 01: 자극적 병목 카드 + 누수 미터 + 곱셈 공식 배너 ========== */
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(225px, 1fr)); gap: 12px; }
+    .pain-card {
+      position: relative;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--danger);
+      border-radius: 15px;
+      padding: 15px 16px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .pain-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--danger);
+      box-shadow: 0 10px 24px rgba(220, 38, 38, 0.12);
+    }
+    .pain-head-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .card-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; color: var(--danger); }
+    .pain-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--danger-soft); color: var(--danger); font-size: 14px; font-weight: 900;
+      border: 1px solid var(--danger-border);
+    }
+    .pain-card h3 { margin: 0 0 6px; font-size: 15.2px; line-height: 1.4; }
+    .pain-card p { margin: 0 0 10px; font-size: 13.8px; color: var(--muted); }
+    .pain-meter {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 8px; border-top: 1px dashed var(--border);
+      font-size: 11.5px; font-weight: 800; color: var(--danger);
+    }
+    .pain-bar-track { flex: 1; height: 6px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+    .pain-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #dc2626); animation: burnBar 2.2s infinite; }
+
+    /* 곱셈 공식 인터랙티브 배너 */
+    .formula-banner {
+      margin-top: 16px;
+      background: linear-gradient(135deg, var(--accent-soft) 0%, var(--ok-soft) 100%);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .formula-head { font-size: 12.5px; font-weight: 900; color: var(--accent); margin-bottom: 10px; letter-spacing: 0.02em; }
+    .formula-eq {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      margin-bottom: 10px;
+    }
+    .eq-chip {
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .eq-chip:hover, .eq-chip.active { border-color: var(--accent); background: var(--accent); color: #ffffff; transform: translateY(-1px); }
+    .eq-op { font-weight: 900; font-size: 16px; color: var(--muted); }
+    .eq-result {
+      padding: 7px 14px; border-radius: 11px;
+      background: var(--ok); color: #ffffff;
+      font-weight: 900; font-size: 14px;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+    .formula-desc { margin: 0; font-size: 13.8px; color: var(--text); }
+
+    /* ========== SECTION 02: 5단계 그림 진화 스튜디오 + 드래그 커튼 슬라이더 ========== */
+    .studio-shell {
+      border: 1.5px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface-2);
+      overflow: hidden;
+      margin: 14px 0 18px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .studio-shell.mode-danger { border-color: var(--danger); box-shadow: 0 10px 28px rgba(220, 38, 38, 0.14); }
+    .studio-shell.mode-ok { border-color: var(--ok); box-shadow: 0 10px 30px rgba(5, 150, 105, 0.18); }
+
+    .studio-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .studio-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .stage-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 40px;
+      transition: all 0.16s ease;
+    }
+    .stage-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .stage-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); }
+    .stage-btn[data-stage="3"].active { background: var(--danger); border-color: var(--danger); box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3); }
+    .stage-btn[data-stage="5"].active { background: var(--ok); border-color: var(--ok); box-shadow: 0 4px 12px rgba(5, 150, 105, 0.32); }
+
+    .studio-mode-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .view-toggle-btn {
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 12.2px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 40px;
+      transition: all 0.15s ease;
+    }
+    .view-toggle-btn:hover, .view-toggle-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    .view-toggle-btn.curtain-btn { border-color: var(--ok-border); background: var(--ok-soft); color: var(--ok); }
+    .view-toggle-btn.curtain-btn:hover, .view-toggle-btn.curtain-btn.active { background: var(--ok); color: #ffffff; border-color: var(--ok); }
+
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(290px, 1.12fr) minmax(260px, 1fr);
+      gap: 14px;
+      padding: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 680px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+
+    .canvas-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .canvas-card svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+    .canvas-stage { display: none; }
+    .canvas-stage.active { display: block; animation: fadeSlideUp 0.25s ease; }
+
+    /* 4단계 펜화 드로잉 모션 */
+    .canvas-stage.active .ink-draw {
+      stroke-dasharray: 680;
+      stroke-dashoffset: 680;
+      animation: drawInk 1.15s ease forwards;
+    }
+    .canvas-stage.active .ink-draw-delay {
+      stroke-dasharray: 680;
+      stroke-dashoffset: 680;
+      animation: drawInk 1.35s 0.22s ease forwards;
+    }
+    /* 3단계 시행착오 경고 루프 펄스 */
+    .retry-ring { animation: pulseWarnRing 1.8s infinite; transform-origin: 180px 152px; }
+
+    .canvas-foot {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 0 4px;
+    }
+
+    .telemetry-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .tel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
+    .tel-badge {
+      display: inline-flex; align-items: center;
+      padding: 4px 10px; border-radius: 999px;
+      font-size: 12px; font-weight: 800;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .tel-badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .tel-badge.danger { background: var(--danger-soft); color: var(--danger); }
+    .tel-badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .tel-model { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 700; color: var(--muted); }
+    .tel-title { margin: 4px 0 8px; font-size: 16.5px; line-height: 1.35; }
+    .tel-prompt {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 12.8px;
+      color: var(--text);
+    }
+    .tel-prompt strong { display: block; font-size: 11px; color: var(--muted); margin-bottom: 2px; letter-spacing: 0.03em; }
+
+    .meter-list { display: grid; gap: 10px; }
+    .meter-row { display: grid; gap: 4px; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 800; }
+    .meter-track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .meter-fill { height: 100%; border-radius: 999px; transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.28s ease; }
+    .tel-verdict {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      border-left: 3.5px solid var(--accent);
+    }
+
+    /* 드래그 커튼 비교기 (3단계 10점 vs 5단계 100점) */
+    .curtain-view { display: none; padding: 14px; }
+    .curtain-view.open { display: block; animation: fadeSlideUp 0.25s ease; }
+    .curtain-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 8px; margin-bottom: 10px; font-size: 13px;
+    }
+    .curtain-stage {
+      position: relative;
+      max-width: 520px;
+      margin: 0 auto;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #ffffff;
+      user-select: none;
+      touch-action: pan-y;
+    }
+    .curtain-base svg, .curtain-top svg { display: block; width: 100%; height: auto; }
+    .curtain-top {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 50% 0 0);
+      pointer-events: none;
+    }
+    .curtain-divider {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 50%;
+      width: 3px;
+      background: #ffffff;
+      box-shadow: 0 0 12px rgba(15, 23, 42, 0.55);
+      pointer-events: none;
+      transform: translateX(-50%);
+    }
+    .curtain-knob {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--danger), var(--ok));
+      color: #ffffff;
+      font-weight: 900; font-size: 13px;
+      display: flex; align-items: center; justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.35);
+    }
+    .curtain-range-wrap {
+      max-width: 520px;
+      margin: 12px auto 0;
+      display: grid;
+      gap: 6px;
+    }
+    .curtain-range {
+      width: 100%;
+      accent-color: var(--ok);
+      height: 8px;
+      cursor: ew-resize;
+    }
+    .curtain-labels {
+      display: flex; justify-content: space-between; font-size: 12px; font-weight: 800;
+    }
+
+    /* 5단계 한눈에 비교 그리드 */
+    .compare-all-grid {
+      display: none;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+    .compare-all-grid.open { display: grid; animation: fadeSlideUp 0.25s ease; }
+    .mini-stage-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .mini-stage-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: var(--shadow); }
+    .mini-stage-card.is-highlight { border-color: var(--ok); background: var(--ok-soft); }
+    .mini-stage-card.is-warn { border-color: var(--danger); background: var(--danger-soft); }
+    .mini-stage-card svg { display: block; width: 100%; height: auto; border-radius: 8px; margin-bottom: 6px; }
+    .mini-score { font-size: 14.5px; font-weight: 900; display: block; }
+    .mini-meta { font-size: 11.5px; color: var(--muted); display: block; line-height: 1.35; }
+
+    .studio-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+    }
+
+    /* 인라인 SVG 다이어그램 */
+    .diagram-box {
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px;
+      margin: 14px 0;
+      overflow-x: auto;
+    }
+    .diagram-box svg { display: block; width: 100%; height: auto; min-width: 560px; }
+    .diagram-caption { margin-top: 8px; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+    .flow-line-anim { stroke-dasharray: 7 7; animation: dashFlow 1.4s linear infinite; }
+    .svg-node { cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease; }
+    .svg-node rect { transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease; }
+    .svg-node.is-dimmed { opacity: 0.42; }
+    .svg-node.is-active rect {
+      stroke: var(--accent) !important;
+      stroke-width: 3 !important;
+      fill: var(--accent-soft) !important;
+    }
+
+    /* Step-through 워크스루 */
+    .stepper { margin-top: 16px; border: 1px solid var(--border); border-radius: 15px; overflow: hidden; }
+    .stepper-nav {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 38px;
+      transition: all 0.15s ease;
+    }
+    .step-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .step-body { padding: 16px; }
+    .step-panel { display: none; }
+    .step-panel.active { display: block; animation: fadeSlideUp 0.22s ease; }
+    .step-panel h3 { margin: 0 0 8px; font-size: 16px; }
+    .step-panel p { margin: 0 0 10px; }
+    .ba-inline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .ba-pill { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+    .ba-pill.before { background: var(--danger-soft); border: 1px solid var(--danger-border); }
+    .ba-pill.after { background: var(--ok-soft); border: 1px solid var(--ok-border); }
+    .ba-pill strong { display: block; font-size: 11.5px; margin-bottom: 3px; }
+    .ba-pill.before strong { color: var(--danger); }
+    .ba-pill.after strong { color: var(--ok); }
+
+    .stepper-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .step-ctrl {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 38px;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .step-ctrl:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .step-ctrl:disabled { opacity: 0.4; cursor: not-allowed; }
+    .step-counter { font-size: 12.5px; color: var(--muted); font-weight: 800; }
+
+    /* ========== SECTION 03: 인터랙티브 월간 토큰·시간 ROI 계산기 + 비교 테이블 ========== */
+    .roi-box {
+      background: var(--surface-2);
+      border: 1.5px solid var(--accent-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+    }
+    .roi-top {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .roi-top strong { font-size: 15px; color: var(--text); }
+    .roi-freq-pill {
+      padding: 4px 12px; border-radius: 999px;
+      background: var(--accent); color: #ffffff;
+      font-size: 13px; font-weight: 900;
+    }
+    .roi-slider { width: 100%; accent-color: var(--accent); cursor: pointer; margin-bottom: 14px; }
+    .roi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .roi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 15px;
+    }
+    .roi-card.bad { border-left: 4px solid var(--danger); }
+    .roi-card.good { border-left: 4px solid var(--ok); }
+    .roi-card.save { background: var(--ok-soft); border: 1.5px solid var(--ok-border); }
+    .roi-label { font-size: 11.5px; font-weight: 800; color: var(--muted); display: block; margin-bottom: 4px; }
+    .roi-val { font-size: 20px; font-weight: 900; display: block; line-height: 1.25; }
+    .roi-card.bad .roi-val { color: var(--danger); }
+    .roi-card.good .roi-val, .roi-card.save .roi-val { color: var(--ok); }
+    .roi-sub { font-size: 12px; color: var(--muted); margin-top: 3px; display: block; }
+
+    /* 비교 테이블 */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 13px; margin-bottom: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 800; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .badge-good, .badge-warn, .badge-danger {
+      display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 12px; font-weight: 800; white-space: nowrap;
+    }
+    .badge-good { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+    /* ========== SECTION 04: 터미널 스타일 플레이북 아코디언 ========== */
+    .accordion { border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px; overflow: hidden; transition: border-color 0.15s ease; }
+    .accordion:hover { border-color: var(--accent-border); }
+    .accordion:last-child { margin-bottom: 0; }
+    .accordion summary {
+      padding: 14px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      min-height: 50px;
+    }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .sum-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .pb-tag {
+      font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 6px;
+      background: var(--accent); color: #ffffff;
+    }
+    .pb-tag.ok { background: var(--ok); }
+    .pb-tag.purple { background: var(--accent-2); }
+    .accordion summary::after { content: "+"; font-size: 18px; color: var(--accent); font-weight: 900; flex-shrink: 0; }
+    .accordion[open] summary::after { content: "−"; }
+    .accordion-body { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .accordion-body ul { margin: 0; padding-left: 18px; }
+    .accordion-body li { margin-bottom: 6px; }
+    .code-block { position: relative; margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(148, 163, 184, 0.2); }
+    .code-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 12px;
+      background: #1e293b;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .code-dots { display: inline-flex; gap: 6px; align-items: center; font-size: 11.5px; color: #94a3b8; font-weight: 700; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .code-block pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .copy-code-btn {
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border-radius: 7px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .copy-code-btn:hover { background: var(--accent); border-color: var(--accent); }
+    .copy-code-btn.copied { background: var(--ok); border-color: var(--ok); }
+
+    /* ========== SECTION 05: 팀 아이디어 파이프라인 칩 ========== */
+    .idea-list { display: grid; gap: 14px; margin-bottom: 14px; }
+    .idea-card-wide {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--ok);
+      border-radius: 15px;
+      padding: 16px 18px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .idea-card-wide:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+    .idea-card-wide .card-kicker { color: var(--ok); font-size: 11.5px; font-weight: 900; letter-spacing: 0.03em; margin-bottom: 6px; }
+    .idea-card-wide h3 { margin: 0 0 8px; font-size: 15.8px; line-height: 1.4; }
+    .idea-card-wide p { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+    .pipe-row {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      margin: 0 0 10px;
+    }
+    .pipe-chip {
+      padding: 4px 9px; border-radius: 8px; font-size: 11.8px; font-weight: 800;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    }
+    .pipe-chip.tool { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+    .pipe-chip.skill { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+    .pipe-arr { color: var(--muted); font-weight: 900; font-size: 12px; }
+    .idea-example {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .idea-example strong { display: block; color: var(--accent); font-size: 12px; margin-bottom: 4px; }
+    .idea-example ul { margin: 0; padding-left: 18px; }
+    .idea-example li { margin-bottom: 3px; }
+    .idea-example li:last-child { margin-bottom: 0; }
+
+    /* ========== SECTION 06: 체크리스트 진행 바 + 용어 사전 + 근거 ========== */
+    .check-progress-wrap {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .check-progress-track { flex: 1; height: 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+    .check-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); border-radius: 999px; transition: width 0.25s ease; }
+    .check-status { font-size: 13px; color: var(--muted); font-weight: 800; white-space: nowrap; }
+    .check-status.all-done { color: var(--ok); }
+
+    .checklist { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 10px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .check-item:hover { border-color: var(--accent); }
+    .check-item.done { background: var(--ok-soft); border-color: var(--ok-border); }
+    .check-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ok); flex-shrink: 0; }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    .term-btn {
+      appearance: none; border: none;
+      background: var(--accent-soft); color: var(--accent);
+      font: inherit; font-weight: 700;
+      padding: 0 5px; border-radius: 5px;
+      border-bottom: 1.5px dashed var(--accent);
+      cursor: pointer;
+    }
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .glossary-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .glossary-item dt { font-weight: 800; color: var(--accent); font-size: 14px; margin-bottom: 4px; }
+    .glossary-item dd { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .ref-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+    }
+    .ref-box strong { display: block; margin-bottom: 4px; color: var(--text); }
+    .ref-box p { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+    .ts-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .ts-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 11px; border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft); color: var(--accent);
+      text-decoration: none; font-size: 12.5px; font-weight: 700; min-height: 36px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .ts-chip:hover { transform: translateY(-1px); background: var(--accent); color: #ffffff; }
+
+    /* 바텀시트 & 토스트 */
+    .term-sheet {
+      position: fixed; left: 50%; bottom: 18px;
+      transform: translate(-50%, 140%);
+      width: min(92vw, 560px);
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.3);
+      z-index: 200;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .term-sheet.open { transform: translate(-50%, 0); }
+    .term-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .term-sheet-head strong { color: var(--accent); font-size: 15px; }
+    .term-sheet-close { border: none; background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 4px 10px; font-weight: 700; cursor: pointer; }
+    .term-sheet p { margin: 0; font-size: 14px; }
+
+    .toast {
+      position: fixed; top: 64px; left: 50%;
+      transform: translate(-50%, -16px);
+      opacity: 0; pointer-events: none;
+      background: var(--text); color: var(--bg);
+      padding: 9px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; z-index: 250;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer {
+      margin-top: 28px; padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; font-size: 13px; color: var(--muted);
+    }
+
+    @media (max-width: 600px) {
+      .hero, .section { padding: 18px 15px; }
+      .sec-title { font-size: 17px; }
+    }
+  </style>
+</head>
+<body data-issue-id="issue-03">
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <nav class="toolbar" aria-label="뉴스레터 도구 모음">
+    <div class="toolbar-inner">
+      <a class="nav-back" href="../index.html">← 아카이브</a>
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="fontDec" aria-label="글자 작게">A-</button>
+        <button type="button" class="tool-btn" id="fontInc" aria-label="글자 크게">A+</button>
+        <button type="button" class="tool-btn" id="themeToggle">다크</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">링크 복사</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- HEADER: 강렬한 다크 그라데이션 Hero + 7~8 vs 10 vs 100 카운트업 -->
+    <header class="hero">
+      <div class="meta-row">
+        <span class="pill pill-hero-accent">AI Eng #03</span>
+        <span class="pill pill-hero-ste">ASD-STE100 • Process Upgrade</span>
+        <time datetime="2026-12-06">2026-12-06</time>
+      </div>
+      <h1>모델을 올려도 10점이 한계인 이유 — 낮은 모델로 <span class="hl-100">100점</span>을 뽑는 '하네스' 전환</h1>
+      <p class="hero-lead">결과가 부족할까 봐 시작부터 최상위 모델과 최대 추론을 켜는 방식은 시간과 토큰을 태워 10점에 머문다. 작업 기준, 전용 도구, <button type="button" class="term-btn" data-term="스킬 (Skill)" data-def="특정 작업을 일관된 품질로 수행하도록 도구 사용법, 작업 순서, 품질 기준을 폴더와 문서로 구조화한 재사용 지침 모듈.">스킬</button>을 묶은 <button type="button" class="term-btn" data-term="하네스 (Harness)" data-def="AI 에이전트가 인간의 기대 기준에 맞춰 도구를 호출하고 루프를 제어하도록 사전에 구성한 절차·문서·스킬의 총합.">하네스</button>를 붙이면 낮은 모델로도 10배를 넘어 100점 품질을 더 적은 토큰으로 뽑는다.</p>
+
+      <div class="score-strip" aria-label="모델 등급별 vs 하네스 퍼포먼스 비교">
+        <div class="score-card tier-mid">
+          <span class="score-kicker">낮은 모델 · 단순 바이브코딩</span>
+          <span class="score-num">7 ~ 8점</span>
+          <span class="score-sub">Sonnet 5.5 기본 설정. 빠르지만 실무 기준에 못 미친다.</span>
+        </div>
+        <div class="score-card tier-high">
+          <span class="score-kicker">최상위 모델 · 최대 추론 루프</span>
+          <span class="score-num">10점 (천장)</span>
+          <span class="score-sub">Opus 5.5 최대 사고. 시행착오로 2시간과 토큰 5배가 증발한다.</span>
+        </div>
+        <div class="score-card tier-harness">
+          <span class="score-kicker">낮은 모델 + 도구·스킬 하네스</span>
+          <span class="score-num" id="heroCount100">10 × 10 = 100점</span>
+          <span class="score-sub">Sonnet 5.5 + 하네스. 더 적은 토큰으로 실무 완성본을 뽑는다.</span>
+        </div>
+      </div>
+
+      <div class="shift-banner">
+        <div class="shift-box shift-before">
+          <span class="shift-tag">BEFORE • 모델 스펙 의존형</span>
+          결과가 부족할까 봐 시작부터 가장 비싼 모델과 최대 사고 수준을 켠다. 에이전트가 맨손으로 시행착오를 반복하며 토큰을 소진한다.
+        </div>
+        <div class="shift-box shift-after">
+          <span class="shift-tag">AFTER • 하네스 엔지니어링형</span>
+          목표·기준·전용 도구·스킬을 폴더에 문서화한다. 낮은 모델이 정해진 절차대로 1~2회 만에 100점 결과를 완성한다.
+        </div>
+      </div>
+    </header>
+
+    <!-- 01. 일하다 보면 겪는 문제 -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="sec-title">시작부터 비싼 모델을 켤 때 생기는 3가지 병목</h2>
+      </div>
+      <div class="card-grid">
+        <article class="pain-card">
+          <div class="pain-head-row">
+            <span class="card-kicker">PAIN 01 • 불안발 과잉 추론</span>
+            <span class="pain-icon" aria-hidden="true">🔥</span>
+          </div>
+          <h3>불안해서 시작부터 Opus 최대 추론을 켠다</h3>
+          <p>결과가 부족할까 봐 처음부터 최상위 모델과 최대 <button type="button" class="term-btn" data-term="사고 수준 (Thinking Effort)" data-def="AI 모델이 응답을 내기 전 내부 추론과 시행착오 루프에 투입하는 연산량과 토큰 예산 설정.">사고 수준</button>을 켠다. 도구 없이 맨손으로 수십 번 시도하느라 토큰이 5배로 증발한다.</p>
+          <div class="pain-meter">
+            <span>토큰 누수</span>
+            <div class="pain-bar-track"><div class="pain-bar-fill" style="width: 92%;"></div></div>
+            <span>5.0×</span>
+          </div>
+        </article>
+
+        <article class="pain-card">
+          <div class="pain-head-row">
+            <span class="card-kicker">PAIN 02 • 기준 없는 지시</span>
+            <span class="pain-icon" aria-hidden="true">🎯</span>
+          </div>
+          <h3>목표만 던지고 합격 기준을 적지 않는다</h3>
+          <p>"이 자료를 정리해 줘"처럼 완료 조건 없이 시킨다. 에이전트는 임의로 작업을 멈추고 7~8점짜리 초안을 제출한다.</p>
+          <div class="pain-meter">
+            <span>조기 종료율</span>
+            <div class="pain-bar-track"><div class="pain-bar-fill" style="width: 74%;"></div></div>
+            <span>7~8점</span>
+          </div>
+        </article>
+
+        <article class="pain-card">
+          <div class="pain-head-row">
+            <span class="card-kicker">PAIN 03 • 휘발되는 노하우</span>
+            <span class="pain-icon" aria-hidden="true">💨</span>
+          </div>
+          <h3>힘들게 얻은 요령이 세션 종료와 함께 사라진다</h3>
+          <p>2시간 걸려 10점 결과를 뽑아도 대화창을 닫으면 끝난다. 다음 주에 같은 업무를 시키면 처음부터 다시 헤맨다.</p>
+          <div class="pain-meter">
+            <span>재사용 축적</span>
+            <div class="pain-bar-track"><div class="pain-bar-fill" style="width: 8%;"></div></div>
+            <span>0%</span>
+          </div>
+        </article>
+      </div>
+
+      <!-- 인터랙티브 곱셈 공식 배너 -->
+      <div class="formula-banner" id="formulaBanner">
+        <div class="formula-head">핵심 공식 — 각 요소를 눌러 100점이 만들어지는 원리를 확인한다</div>
+        <div class="formula-eq">
+          <button type="button" class="eq-chip active" data-eq="model">모델 (두뇌 · 기본 7~10)</button>
+          <span class="eq-op">×</span>
+          <button type="button" class="eq-chip" data-eq="tool">도구 / MCP (손과 재료)</button>
+          <span class="eq-op">×</span>
+          <button type="button" class="eq-chip" data-eq="harness">하네스 / 스킬 (작업 기준)</button>
+          <span class="eq-op">=</span>
+          <span class="eq-result">100점 품질</span>
+        </div>
+        <p class="formula-desc" id="formulaDesc"><strong>모델(두뇌):</strong> <button type="button" class="term-btn" data-term="AI 에이전트 (AI Agent)" data-def="단순 질의응답 챗봇과 달리 목표를 받아 도구를 실행하고 결과를 스스로 확인하며 완료할 때까지 루프를 도는 자율 실행 시스템.">AI 에이전트</button>의 판단 엔진이다. 두뇌만 7점에서 10점으로 키워서는 10배 도약이 불가능하다.</p>
+      </div>
+    </section>
+
+    <!-- 02. 눈으로 보는 7점 → 10점 → 100점: 같은 그림 5단계 진화 + 드래그 커튼 비교기 -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="sec-title">눈으로 보는 7점 → 10점 → 100점: 같은 그림 5단계 진화</h2>
+      </div>
+      <p class="sec-intro">같은 초상화를 같은 그림판에 5번 그리는 실험이다. <strong>3단계(삐뚤한 다각형 모사 · 2시간)</strong>와 <strong>4단계(기름종이 정밀 펜화 · 5분)</strong>, <strong>5단계(하네스 완성화 · 4분)</strong>의 시각적 격차를 직접 눌러 비교한다.</p>
+
+      <!-- 인터랙티브 5단계 그림 진화 스튜디오 -->
+      <div class="studio-shell" id="drawingStudio">
+        <div class="studio-top">
+          <div class="studio-tabs" role="tablist" aria-label="그림 진화 5단계 선택">
+            <button type="button" class="stage-btn active" data-stage="1" role="tab">1단계 · 7점</button>
+            <button type="button" class="stage-btn" data-stage="2" role="tab">2단계 · 8점</button>
+            <button type="button" class="stage-btn" data-stage="3" role="tab">3단계 · 10점</button>
+            <button type="button" class="stage-btn" data-stage="4" role="tab">4단계 · 45점</button>
+            <button type="button" class="stage-btn" data-stage="5" role="tab">5단계 · 100점</button>
+          </div>
+          <div class="studio-mode-group">
+            <button type="button" class="view-toggle-btn curtain-btn" id="curtainToggleBtn">◀▶ 10점 vs 100점 드래그 비교</button>
+            <button type="button" class="view-toggle-btn" id="compareToggleBtn">5단계 한눈에</button>
+          </div>
+        </div>
+
+        <!-- 뷰 1: 단일 단계 상세 스튜디오 -->
+        <div class="studio-grid" id="studioDetailView">
+          <div class="canvas-card">
+            <svg viewBox="0 0 360 282" width="100%" role="img" aria-label="동일한 그림판에서 AI 설정에 따라 초상화 완성도가 5단계로 진화하는 시각화">
+              <defs>
+                <linearGradient id="bgStage5" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#dbeafe" />
+                  <stop offset="52%" stop-color="#eef2ff" />
+                  <stop offset="100%" stop-color="#d1fae5" />
+                </linearGradient>
+                <radialGradient id="studioHalo" cx="50%" cy="46%" r="48%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+                </radialGradient>
+                <linearGradient id="skinShade" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffe7ce" />
+                  <stop offset="58%" stop-color="#f5c69c" />
+                  <stop offset="100%" stop-color="#dd9d71" />
+                </linearGradient>
+                <linearGradient id="hairGrad" x1="0" y1="0" x2="0.4" y2="1">
+                  <stop offset="0%" stop-color="#334155" />
+                  <stop offset="45%" stop-color="#1e293b" />
+                  <stop offset="100%" stop-color="#0b1120" />
+                </linearGradient>
+                <linearGradient id="jacketGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e40af" />
+                  <stop offset="100%" stop-color="#0f172a" />
+                </linearGradient>
+                <linearGradient id="lensGlare" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.78" />
+                  <stop offset="48%" stop-color="#bae6fd" stop-opacity="0.22" />
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.06" />
+                </linearGradient>
+              </defs>
+
+              <!-- 그림판 윈도우 프레임 -->
+              <rect x="2" y="2" width="356" height="278" rx="10" fill="var(--canvas-bg)" stroke="var(--svg-border)" stroke-width="1.5" />
+              <rect x="3" y="3" width="354" height="26" rx="9" fill="var(--canvas-chrome)" />
+              <rect x="3" y="18" width="354" height="11" fill="var(--canvas-chrome)" />
+              <circle cx="18" cy="16" r="4.5" fill="#ef4444" />
+              <circle cx="32" cy="16" r="4.5" fill="#f59e0b" />
+              <circle cx="46" cy="16" r="4.5" fill="#10b981" />
+              <text x="62" y="20" fill="#334155" font-size="10.2" font-weight="800" id="canvasWinTitle">Paint — stage1_default.png</text>
+              <rect x="232" y="7" width="118" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+              <text x="291" y="19.5" text-anchor="middle" fill="#1e293b" font-size="9.5" font-weight="800" id="canvasToolPill">기본 마우스 제어</text>
+
+              <!-- 캔버스 배경 -->
+              <rect x="12" y="36" width="336" height="236" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
+
+              <!-- STAGE 1: 7점 — 기본 도형 낙서 -->
+              <g class="canvas-stage active" data-canvas-stage="1">
+                <rect x="13" y="37" width="334" height="234" rx="5" fill="#ffffff" />
+                <path d="M 108 270 Q 116 226 180 224 Q 246 226 254 270" fill="#dbeafe" stroke="#64748b" stroke-width="2.8" />
+                <ellipse cx="180" cy="148" rx="50" ry="58" fill="#fef3c7" stroke="#475569" stroke-width="2.8" />
+                <path d="M 134 122 Q 148 82 182 88 Q 218 82 228 120" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+                <line x1="154" y1="92" x2="148" y2="108" stroke="#334155" stroke-width="2.5" />
+                <line x1="180" y1="88" x2="182" y2="106" stroke="#334155" stroke-width="2.5" />
+                <line x1="206" y1="90" x2="212" y2="107" stroke="#334155" stroke-width="2.5" />
+                <rect x="144" y="132" width="26" height="17" fill="none" stroke="#334155" stroke-width="2.2" />
+                <rect x="190" y="134" width="26" height="16" fill="none" stroke="#334155" stroke-width="2.2" />
+                <line x1="170" y1="140" x2="190" y2="142" stroke="#334155" stroke-width="2.2" />
+                <circle cx="157" cy="140" r="3.2" fill="#0f172a" />
+                <circle cx="202" cy="142" r="2.8" fill="#0f172a" />
+                <line x1="180" y1="150" x2="177" y2="165" stroke="#475569" stroke-width="2.2" />
+                <path d="M 162 182 Q 180 192 196 180" fill="none" stroke="#475569" stroke-width="2.6" stroke-linecap="round" />
+                <rect x="20" y="45" width="114" height="23" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.3" />
+                <text x="77" y="60.5" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="800">점수 7 · 단순 낙서</text>
+              </g>
+
+              <!-- STAGE 2: 8점 — 목표+기준 추가 (거친 직선 다각형) -->
+              <g class="canvas-stage" data-canvas-stage="2">
+                <rect x="13" y="37" width="334" height="234" rx="5" fill="#f8fafc" />
+                <polygon points="94,270 118,220 242,220 266,270" fill="#60a5fa" stroke="#1e40af" stroke-width="1.8" />
+                <polygon points="163,200 197,200 202,226 158,226" fill="#f3cfa6" stroke="#92400e" stroke-width="1.4" />
+                <polygon points="134,118 180,88 226,118 228,170 202,204 180,212 158,204 132,170" fill="#fbdcb8" stroke="#92400e" stroke-width="1.8" />
+                <polygon points="128,128 134,88 178,72 226,86 232,128 214,108 180,102 146,110" fill="#1e293b" />
+                <polygon points="142,134 173,134 171,151 144,151" fill="#ffffff" fill-opacity="0.6" stroke="#0f172a" stroke-width="2.2" />
+                <polygon points="187,134 218,134 216,151 189,151" fill="#ffffff" fill-opacity="0.6" stroke="#0f172a" stroke-width="2.2" />
+                <line x1="173" y1="142" x2="187" y2="142" stroke="#0f172a" stroke-width="2.2" />
+                <circle cx="158" cy="143" r="3.4" fill="#0f172a" />
+                <circle cx="202" cy="143" r="3.4" fill="#0f172a" />
+                <polygon points="180,148 174,169 186,169" fill="#e6b384" />
+                <polygon points="163,184 180,189 197,184 180,193" fill="#be5a4a" />
+                <rect x="20" y="45" width="122" height="23" rx="6" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.3" />
+                <text x="81" y="60.5" text-anchor="middle" fill="#b45309" font-size="10.5" font-weight="800">점수 8 · 거친 다각형</text>
+              </g>
+
+              <!-- STAGE 3: 10점 — Opus 5.5 최대 추론 (삐뚤한 로우폴리 억지 모사 + 2시간 시행착오 흔적) -->
+              <g class="canvas-stage" data-canvas-stage="3">
+                <rect x="13" y="37" width="334" height="234" rx="5" fill="#f1f5f9" />
+                <!-- 2시간 마우스 시행착오 빨간 루프 궤적 -->
+                <ellipse cx="180" cy="152" rx="94" ry="86" fill="none" stroke="#ef4444" stroke-width="1.3" stroke-dasharray="5,5" class="retry-ring" />
+                <text x="292" y="96" text-anchor="middle" fill="#dc2626" font-size="9.5" font-weight="800">시행착오 #47</text>
+                <text x="292" y="109" text-anchor="middle" fill="#ef4444" font-size="9">좌표 재시도...</text>
+
+                <!-- 각지고 어색하게 이어붙인 다각형 어깨 -->
+                <polygon points="84,270 110,218 156,212 182,240 206,210 250,222 276,270" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.5" />
+                <polygon points="156,212 182,240 162,246 144,224" fill="#cbd5e1" stroke="#64748b" stroke-width="1" />
+                <polygon points="206,210 182,240 198,244 218,220" fill="#e2e8f0" stroke="#64748b" stroke-width="1" />
+                <polygon points="162,198 199,196 203,228 181,236 159,226" fill="#e2ae80" stroke="#9a5c34" stroke-width="1" />
+
+                <!-- 뾰족하고 부자연스러운 로우폴리 얼굴 조각들 (어긋난 경계) -->
+                <polygon points="134,120 180,86 226,116 224,170 204,200 180,212 154,198 136,168" fill="#f7cfa8" stroke="#b4784c" stroke-width="1.2" />
+                <polygon points="180,86 226,116 196,154 180,126" fill="#eab98a" />
+                <polygon points="136,168 164,160 180,212 154,198" fill="#f2c499" />
+                <polygon points="180,164 224,170 204,200 180,212" fill="#d99f72" />
+                <polygon points="124,142 135,135 137,164 127,160" fill="#e8ba90" stroke="#b4784c" stroke-width="1" />
+                <polygon points="234,140 225,134 223,163 233,159" fill="#d99f72" stroke="#b4784c" stroke-width="1" />
+
+                <!-- 뭉툭한 직선 헤어 다각형 -->
+                <polygon points="126,130 132,86 158,68 188,65 224,78 234,108 230,130 212,108 192,100 162,98 140,112" fill="#1e293b" stroke="#0f172a" stroke-width="1.2" />
+                <polygon points="158,68 188,65 202,92 166,96" fill="#334155" />
+
+                <!-- 미세하게 짝짝이인 직사각 안경 + 투박한 눈/코/입 -->
+                <polygon points="142,126 172,123 170,128 143,130" fill="#1e293b" />
+                <polygon points="188,123 218,127 216,131 189,128" fill="#1e293b" />
+                <polygon points="140,133 174,132 173,152 141,153" fill="#ffffff" fill-opacity="0.45" stroke="#0f172a" stroke-width="2.4" />
+                <polygon points="186,134 219,133 220,151 187,152" fill="#ffffff" fill-opacity="0.45" stroke="#0f172a" stroke-width="2.4" />
+                <line x1="174" y1="142" x2="186" y2="143" stroke="#0f172a" stroke-width="2.4" />
+                <polygon points="151,142 158,138 164,142 158,146" fill="#0f172a" />
+                <polygon points="197,143 204,139 210,143 204,147" fill="#0f172a" />
+                <polygon points="180,144 172,170 188,170" fill="#d39668" stroke="#a6683b" stroke-width="1" />
+                <polygon points="161,184 180,188 199,183 180,194" fill="#a84339" />
+
+                <rect x="20" y="45" width="160" height="24" rx="6" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5" />
+                <text x="100" y="61" text-anchor="middle" fill="#b91c1c" font-size="10.2" font-weight="800">점수 10 · 2시간 · 토큰 5.0×</text>
+              </g>
+
+              <!-- STAGE 4: 45점 — 도구 제공 (LineDraw SVG + Paint MCP 프로급 정밀 잉크 해칭 소묘!) -->
+              <g class="canvas-stage" data-canvas-stage="4">
+                <rect x="13" y="37" width="334" height="234" rx="5" fill="#fdfdfb" />
+                <!-- 기름종이 벡터 그리드 힌트 -->
+                <path d="M 180 42 L 180 266 M 60 144 L 300 144" stroke="#cbd5e1" stroke-width="0.6" stroke-dasharray="3,4" opacity="0.7" />
+                <text x="294" y="60" text-anchor="middle" fill="#2563eb" font-size="9.5" font-weight="800">SVG 기름종이</text>
+                <text x="294" y="72" text-anchor="middle" fill="#64748b" font-size="8.8">정밀 펜화 추출</text>
+
+                <!-- 1) 어깨·재킷·칼라·넥타이 정밀 펜 선화 -->
+                <path class="ink-draw" d="M 70 270 C 78 228 112 212 152 204 L 180 246 L 208 204 C 248 212 282 228 290 270" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" />
+                <path class="ink-draw" d="M 152 204 L 136 226 L 160 248 L 180 246 L 200 248 L 224 226 L 208 204" fill="none" stroke="#0f172a" stroke-width="1.4" stroke-linejoin="round" />
+                <path class="ink-draw" d="M 156 206 L 180 236 L 204 206 M 174 232 L 171 270 M 186 232 L 189 270" fill="none" stroke="#0f172a" stroke-width="1.3" />
+                <path class="ink-draw-delay" d="M 110 238 C 122 246 130 258 134 270 M 250 238 C 238 246 230 258 226 270" fill="none" stroke="#334155" stroke-width="1.1" />
+                <!-- 재킷 음영 해칭선 -->
+                <path class="ink-draw-delay" d="M 86 246 L 98 266 M 95 240 L 109 266 M 104 235 L 120 266 M 248 236 L 266 266 M 258 240 L 275 266 M 268 246 L 282 266" fill="none" stroke="#475569" stroke-width="0.9" />
+
+                <!-- 2) 목선 & 턱 아래 펜 해칭 음영 -->
+                <path class="ink-draw" d="M 158 194 L 158 216 M 202 194 L 202 216 M 164 204 Q 180 220 196 204" fill="none" stroke="#0f172a" stroke-width="1.4" />
+                <path class="ink-draw-delay" d="M 162 206 L 168 214 M 169 209 L 175 217 M 177 211 L 183 219 M 185 209 L 191 217 M 192 206 L 197 214" fill="none" stroke="#475569" stroke-width="0.9" />
+
+                <!-- 3) 정교한 얼굴 윤곽·광대·귀 디테일 -->
+                <path class="ink-draw" d="M 133 122 C 131 154 139 182 158 198 C 169 207 175 210 180 210 C 185 210 191 207 202 198 C 221 182 229 154 227 122" fill="none" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round" />
+                <path class="ink-draw" d="M 133 136 C 122 135 121 157 132 164 C 134 165 136 164 137 161 M 127 143 C 125 148 127 154 132 156" fill="none" stroke="#0f172a" stroke-width="1.3" />
+                <path class="ink-draw" d="M 227 136 C 238 135 239 157 228 164 C 226 165 224 164 223 161 M 233 143 C 235 148 233 154 228 156" fill="none" stroke="#0f172a" stroke-width="1.3" />
+                <!-- 우측 볼·관자놀이 정밀 펜 해칭 (소묘 입체감!) -->
+                <path class="ink-draw-delay" d="M 216 154 L 224 148 M 214 162 L 223 155 M 210 170 L 220 163 M 205 178 L 216 171 M 199 186 L 211 179 M 192 194 L 204 187" fill="none" stroke="#64748b" stroke-width="0.85" />
+
+                <!-- 4) 한 올 한 올 살아있는 헤어 흐름선 -->
+                <path class="ink-draw" d="M 128 134 C 118 96 138 58 180 56 C 224 54 244 92 232 134" fill="none" stroke="#0f172a" stroke-width="1.7" stroke-linecap="round" />
+                <path class="ink-draw" d="M 133 118 C 144 98 164 88 186 92 C 206 96 220 106 227 120" fill="none" stroke="#0f172a" stroke-width="1.4" />
+                <path class="ink-draw-delay" d="M 138 92 C 154 70 186 64 214 76 M 134 106 C 152 80 190 74 222 90 M 146 74 C 170 60 202 62 224 80 M 156 84 C 178 76 202 80 220 96 M 176 92 C 194 90 212 96 224 108 M 132 114 C 138 100 148 92 162 88" fill="none" stroke="#1e293b" stroke-width="1.1" stroke-linecap="round" />
+
+                <!-- 5) 정밀 눈썹·안경·눈꺼풀·동공·콧대·입술 -->
+                <path class="ink-draw" d="M 142 121 C 151 115 162 115 172 120 M 188 120 C 198 115 209 115 218 121" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round" />
+                <path class="ink-draw-delay" d="M 146 119 L 150 117 M 154 117 L 158 116 M 162 118 L 166 117 M 194 117 L 198 118 M 202 116 L 206 117 M 210 117 L 214 119" fill="none" stroke="#0f172a" stroke-width="1" />
+                <!-- 세련된 둥근 사각 안경 프레임 + 코받침 + 다리 -->
+                <rect class="ink-draw" x="139" y="127" width="35" height="22" rx="7" fill="none" stroke="#0f172a" stroke-width="1.6" />
+                <rect class="ink-draw" x="186" y="127" width="35" height="22" rx="7" fill="none" stroke="#0f172a" stroke-width="1.6" />
+                <path class="ink-draw" d="M 174 136 Q 180 132 186 136 M 133 135 L 139 135 M 221 135 L 227 135 M 173 144 Q 176 146 175 149 M 187 144 Q 184 146 185 149" fill="none" stroke="#0f172a" stroke-width="1.3" />
+                <!-- 눈꺼풀 + 정밀 눈동자 + 하이라이트 여백 -->
+                <path class="ink-draw" d="M 147 139 Q 157 132 167 139 Q 157 144 147 139 Z M 149 134 Q 157 130 165 134" fill="none" stroke="#0f172a" stroke-width="1.2" />
+                <path class="ink-draw" d="M 193 139 Q 203 132 213 139 Q 203 144 193 139 Z M 195 134 Q 203 130 211 134" fill="none" stroke="#0f172a" stroke-width="1.2" />
+                <circle cx="157" cy="139" r="3.2" fill="#0f172a" />
+                <circle cx="203" cy="139" r="3.2" fill="#0f172a" />
+                <circle cx="155.8" cy="137.8" r="1.1" fill="#ffffff" />
+                <circle cx="201.8" cy="137.8" r="1.1" fill="#ffffff" />
+                <!-- 정밀 콧대·콧방울·인중·자연스러운 입술 -->
+                <path class="ink-draw" d="M 180 139 C 179 149 178 158 176 164 C 179 167 183 167 185 164 M 172 164 Q 175 168 178 166 M 188 164 Q 185 168 182 166" fill="none" stroke="#0f172a" stroke-width="1.35" stroke-linecap="round" />
+                <path class="ink-draw-delay" d="M 182 146 L 185 151 M 182 152 L 186 157 M 182 158 L 186 162" fill="none" stroke="#64748b" stroke-width="0.85" />
+                <path class="ink-draw" d="M 163 181 Q 172 179 180 182 Q 188 179 197 181 M 164 181 Q 180 189 196 181 M 168 185 Q 180 193 192 185" fill="none" stroke="#0f172a" stroke-width="1.3" stroke-linecap="round" />
+
+                <rect x="20" y="45" width="166" height="24" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4" />
+                <text x="103" y="61" text-anchor="middle" fill="#1d4ed8" font-size="10.2" font-weight="800">점수 45 · 프로급 흑백 펜화</text>
+              </g>
+
+              <!-- STAGE 5: 100점 — Sonnet 5.5 + 하네스·Skill (풀컬러 입체 광원·명암·반사광 완성 일러스트!) -->
+              <g class="canvas-stage" data-canvas-stage="5">
+                <rect x="13" y="37" width="334" height="234" rx="5" fill="url(#bgStage5)" />
+                <!-- 스튜디오 보케 광원 -->
+                <circle cx="180" cy="146" r="96" fill="url(#studioHalo)" />
+                <circle cx="72" cy="108" r="18" fill="#ffffff" fill-opacity="0.35" />
+                <circle cx="294" cy="126" r="24" fill="#a7f3d0" fill-opacity="0.32" />
+                <circle cx="272" cy="84" r="10" fill="#ffffff" fill-opacity="0.45" />
+
+                <!-- 입체 블레이저 재킷 + 셔츠 칼라 + 넥타이 -->
+                <path d="M 70 270 C 78 228 112 212 152 204 L 180 246 L 208 204 C 248 212 282 228 290 270 Z" fill="url(#jacketGrad)" />
+                <path d="M 180 246 L 208 204 C 248 212 282 228 290 270 L 180 270 Z" fill="#020617" fill-opacity="0.32" />
+                <path d="M 152 204 L 180 246 L 158 250 L 136 226 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="1" />
+                <path d="M 208 204 L 180 246 L 202 250 L 224 226 Z" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+                <path d="M 160 206 L 180 238 L 200 206 Z" fill="#38bdf8" />
+                <path d="M 174 232 L 186 232 L 189 270 L 171 270 Z" fill="#0284c7" />
+                <path d="M 174 232 L 180 240 L 186 232 Z" fill="#0369a1" />
+
+                <!-- 목 + 턱 아래 부드러운 입체 그림자 -->
+                <path d="M 158 192 L 202 192 L 204 218 L 180 234 L 156 218 Z" fill="#e8b288" />
+                <path d="M 158 193 Q 180 218 202 193 L 202 209 Q 180 225 158 209 Z" fill="#bc7a4e" fill-opacity="0.62" />
+
+                <!-- 귀 (좌 하이라이트 / 우 쉐도우) -->
+                <path d="M 134 135 C 122 135 121 159 134 164 Z" fill="#f7cca4" stroke="#b87d55" stroke-width="1.2" />
+                <path d="M 226 135 C 238 135 239 159 226 164 Z" fill="#dca175" stroke="#965e3a" stroke-width="1.2" />
+
+                <!-- 얼굴 베이스 피부 + 우측 입체 음영 + 좌측 림라이트 + 볼 혈색 -->
+                <path d="M 133 118 C 131 156 140 186 158 199 C 169 208 175 211 180 211 C 185 211 191 208 202 199 C 220 186 229 156 227 118 C 225 88 205 76 180 76 C 155 76 135 88 133 118 Z" fill="url(#skinShade)" stroke="#8b5434" stroke-width="1.7" />
+                <path d="M 184 82 C 212 86 227 108 226 146 C 225 178 206 200 180 210 C 202 195 211 168 211 134 C 211 106 200 88 184 82 Z" fill="#b9774b" fill-opacity="0.3" />
+                <path d="M 136 124 C 137 154 143 176 156 192" fill="none" stroke="#fff7ed" stroke-width="2.2" stroke-linecap="round" opacity="0.65" />
+                <ellipse cx="148" cy="162" rx="11" ry="5.8" fill="#fb7185" fill-opacity="0.18" />
+                <ellipse cx="211" cy="162" rx="11" ry="5.8" fill="#fb7185" fill-opacity="0.16" />
+
+                <!-- 다층 헤어 볼륨 + 굵기 조절 결 + 광택 하이라이트 -->
+                <path d="M 128 135 C 118 94 140 56 180 54 C 224 52 244 90 232 135 C 226 112 214 98 192 92 C 170 86 148 94 133 118 Z" fill="url(#hairGrad)" />
+                <path d="M 142 74 C 164 62 196 63 218 78" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round" opacity="0.62" />
+                <path d="M 150 85 C 174 75 200 77 216 90" fill="none" stroke="#cbd5e1" stroke-width="1.3" stroke-linecap="round" opacity="0.55" />
+                <path d="M 136 98 C 148 84 166 78 184 78" fill="none" stroke="#64748b" stroke-width="1.5" stroke-linecap="round" opacity="0.6" />
+
+                <!-- 굵기 제어된 눈썹 -->
+                <path d="M 141 121 C 151 114 162 114 173 120" fill="none" stroke="#0f172a" stroke-width="2.7" stroke-linecap="round" />
+                <path d="M 187 120 C 198 114 209 114 219 121" fill="none" stroke="#0f172a" stroke-width="2.7" stroke-linecap="round" />
+
+                <!-- 눈 + 홍채 그라데이션 + 듀얼 하이라이트 -->
+                <path d="M 146 139 Q 157 131 168 139 Q 157 145 146 139 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.3" />
+                <path d="M 192 139 Q 203 131 214 139 Q 203 145 192 139 Z" fill="#ffffff" stroke="#1e293b" stroke-width="1.3" />
+                <circle cx="157" cy="139" r="3.6" fill="#1e293b" />
+                <circle cx="203" cy="139" r="3.6" fill="#1e293b" />
+                <circle cx="155.6" cy="137.5" r="1.3" fill="#ffffff" />
+                <circle cx="201.6" cy="137.5" r="1.3" fill="#ffffff" />
+                <circle cx="158.5" cy="140.5" r="0.6" fill="#93c5fd" />
+                <circle cx="204.5" cy="140.5" r="0.6" fill="#93c5fd" />
+
+                <!-- 프리미엄 안경 프레임 + 렌즈 반사광 -->
+                <rect x="138" y="127" width="36" height="22" rx="7" fill="url(#lensGlare)" stroke="#0f172a" stroke-width="2.2" />
+                <rect x="186" y="127" width="36" height="22" rx="7" fill="url(#lensGlare)" stroke="#0f172a" stroke-width="2.2" />
+                <line x1="145" y1="131" x2="152" y2="145" stroke="#ffffff" stroke-width="2" opacity="0.78" stroke-linecap="round" />
+                <line x1="193" y1="131" x2="200" y2="145" stroke="#ffffff" stroke-width="2" opacity="0.78" stroke-linecap="round" />
+                <path d="M 174 136 Q 180 132 186 136 M 133 135 L 138 135 M 222 135 L 227 135" fill="none" stroke="#0f172a" stroke-width="2" />
+
+                <!-- 입체 코 명암 + 자연스러운 미소 -->
+                <path d="M 180 140 L 177 163 Q 180 168 186 164" fill="none" stroke="#965c36" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 181 142 L 187 164 L 180 167 Z" fill="#bc7a4e" fill-opacity="0.34" />
+                <path d="M 162 181 Q 172 179 180 182 Q 188 179 198 181 Q 180 195 162 181 Z" fill="#c25247" />
+                <path d="M 163 181 Q 180 188 197 181" fill="none" stroke="#7f2b22" stroke-width="1.4" stroke-linecap="round" />
+                <path d="M 174 187 Q 180 190 186 187" fill="none" stroke="#fda4af" stroke-width="1.2" stroke-linecap="round" opacity="0.7" />
+
+                <rect x="20" y="45" width="178" height="24" rx="6" fill="#ecfdf5" stroke="#059669" stroke-width="1.5" />
+                <text x="109" y="61" text-anchor="middle" fill="#047857" font-size="10.2" font-weight="800">점수 100 · 4분 · 토큰 0.8×</text>
+              </g>
+            </svg>
+            <div class="canvas-foot">
+              <span>같은 사진 · 같은 MS Paint</span>
+              <strong id="canvasCaptionRight">설정: 순정 기본값</strong>
+            </div>
+          </div>
+
+          <div class="telemetry-card">
+            <div>
+              <div class="tel-header">
+                <span class="tel-badge warn" id="telBadge">STAGE 1 • 설정 없음</span>
+                <span class="tel-model" id="telModel">Sonnet 5.5 · 사고 중간</span>
+              </div>
+              <h3 class="tel-title" id="telTitle">아무 설정 없이 '사진 그려줘'만 시킨다</h3>
+              <div class="tel-prompt">
+                <strong>입력 방식 / 적용 구성</strong>
+                <span id="telPrompt">"폴더 안 사진을 그림판으로 그려줘." (기준·도구·스킬 없음)</span>
+              </div>
+            </div>
+
+            <div class="meter-list">
+              <div class="meter-row">
+                <div class="meter-label"><span>결과물 퍼포먼스</span><span id="mScoreVal">7 / 100</span></div>
+                <div class="meter-track"><div class="meter-fill" id="mScoreBar" style="width: 7%; background: var(--warn);"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-label"><span>토큰 소모 배수 (낮을수록 유리)</span><span id="mTokenVal">1.0× (기준)</span></div>
+                <div class="meter-track"><div class="meter-fill" id="mTokenBar" style="width: 20%; background: var(--accent);"></div></div>
+              </div>
+              <div class="meter-row">
+                <div class="meter-label"><span>작업 소요 시간</span><span id="mTimeVal">약 3분</span></div>
+                <div class="meter-track"><div class="meter-fill" id="mTimeBar" style="width: 8%; background: var(--accent);"></div></div>
+              </div>
+            </div>
+
+            <p class="tel-verdict" id="telVerdict"><strong>진단:</strong> 그림판을 열고 저장까지 끝낸다. 하지만 합격 기준이 없어 원과 직선 낙서에서 조기 종료한다.</p>
+          </div>
+        </div>
+
+        <!-- 뷰 2: 3단계(10점·2시간) vs 5단계(100점·4분) 드래그 커튼 비교기 -->
+        <div class="curtain-view" id="studioCurtainView">
+          <div class="curtain-head">
+            <strong style="color: var(--danger);">◀ 왼쪽: Opus 5.5 최대 추론 (10점 · 2시간 · 토큰 5.0×)</strong>
+            <strong style="color: var(--ok);">오른쪽: Sonnet 5.5 + 하네스 (100점 · 4분 · 토큰 0.8×) ▶</strong>
+          </div>
+          <div class="curtain-stage" id="curtainStage">
+            <!-- 바닥 레이어: 5단계 (100점) -->
+            <div class="curtain-base" id="curtainBaseSlot"></div>
+            <!-- 상단 클립 레이어: 3단계 (10점) -->
+            <div class="curtain-top" id="curtainTopSlot"></div>
+            <!-- 중앙 분할선 + 핸들 -->
+            <div class="curtain-divider" id="curtainDivider">
+              <div class="curtain-knob">◀▶</div>
+            </div>
+          </div>
+          <div class="curtain-range-wrap">
+            <input type="range" min="5" max="95" value="50" class="curtain-range" id="curtainRange" aria-label="10점 결과와 100점 결과 비교 슬라이더" />
+            <div class="curtain-labels">
+              <span style="color: var(--danger);">슬라이더를 좌우로 밀어 10점 vs 100점 차이를 체감한다</span>
+              <span style="color: var(--ok);" id="curtainPctLabel">50 : 50 비교 중</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 뷰 3: 5단계 한눈에 비교 그리드 -->
+        <div class="compare-all-grid" id="studioCompareView" aria-label="5단계 결과물 한눈에 비교">
+          <div class="mini-stage-card" data-jump-stage="1">
+            <svg viewBox="0 0 120 100" width="100%" aria-hidden="true">
+              <rect width="120" height="100" fill="#ffffff" rx="6" />
+              <ellipse cx="60" cy="48" rx="21" ry="25" fill="#fef3c7" stroke="#475569" stroke-width="2" />
+              <rect x="44" y="42" width="12" height="8" fill="none" stroke="#334155" stroke-width="1.5" />
+              <rect x="64" y="43" width="12" height="8" fill="none" stroke="#334155" stroke-width="1.5" />
+              <circle cx="50" cy="46" r="1.8" fill="#0f172a" /><circle cx="70" cy="47" r="1.8" fill="#0f172a" />
+              <path d="M 52 62 Q 60 68 68 62" fill="none" stroke="#475569" stroke-width="1.8" />
+            </svg>
+            <span class="mini-score" style="color: var(--warn);">1단계 · 7점</span>
+            <span class="mini-meta">Sonnet 5.5 기본<br/>토큰 1.0× · 3분</span>
+          </div>
+          <div class="mini-stage-card" data-jump-stage="2">
+            <svg viewBox="0 0 120 100" width="100%" aria-hidden="true">
+              <rect width="120" height="100" fill="#f8fafc" rx="6" />
+              <polygon points="32,98 42,78 78,78 88,98" fill="#60a5fa" />
+              <polygon points="40,36 60,22 80,36 80,60 60,76 40,60" fill="#fbdcb8" stroke="#92400e" stroke-width="1.3" />
+              <polygon points="38,40 42,22 60,15 78,22 82,40 60,30" fill="#1e293b" />
+              <rect x="44" y="44" width="13" height="8" fill="#fff" fill-opacity="0.6" stroke="#0f172a" stroke-width="1.6" />
+              <rect x="63" y="44" width="13" height="8" fill="#fff" fill-opacity="0.6" stroke="#0f172a" stroke-width="1.6" />
+            </svg>
+            <span class="mini-score" style="color: var(--warn);">2단계 · 8점</span>
+            <span class="mini-meta">목표+기준 추가<br/>토큰 1.3× · 8분</span>
+          </div>
+          <div class="mini-stage-card is-warn" data-jump-stage="3">
+            <svg viewBox="0 0 120 100" width="100%" aria-hidden="true">
+              <rect width="120" height="100" fill="#f1f5f9" rx="6" />
+              <ellipse cx="60" cy="50" rx="44" ry="38" fill="none" stroke="#ef4444" stroke-width="1" stroke-dasharray="3,3" />
+              <polygon points="28,98 40,76 80,76 92,98" fill="#2563eb" />
+              <polygon points="40,36 60,22 80,36 78,60 60,76 42,60" fill="#f7cfa8" stroke="#b4784c" stroke-width="1" />
+              <polygon points="60,22 80,36 78,60 60,60" fill="#d99f72" />
+              <polygon points="37,42 40,22 60,14 80,22 83,42 60,28" fill="#1e293b" />
+              <polygon points="44,43 57,42 56,51 44,52" fill="#fff" fill-opacity="0.5" stroke="#0f172a" stroke-width="1.7" />
+              <polygon points="63,44 76,43 77,51 64,52" fill="#fff" fill-opacity="0.5" stroke="#0f172a" stroke-width="1.7" />
+            </svg>
+            <span class="mini-score" style="color: var(--danger);">3단계 · 10점</span>
+            <span class="mini-meta">Opus 5.5 최대<br/>토큰 5.0× · 120분</span>
+          </div>
+          <div class="mini-stage-card" data-jump-stage="4">
+            <svg viewBox="0 0 120 100" width="100%" aria-hidden="true">
+              <rect width="120" height="100" fill="#fdfdfb" rx="6" />
+              <path d="M 28 98 C 32 78 46 74 60 88 C 74 74 88 78 92 98" fill="none" stroke="#0f172a" stroke-width="1.3" />
+              <path d="M 41 40 C 40 58 46 72 60 77 C 74 72 80 58 79 40" fill="none" stroke="#0f172a" stroke-width="1.4" />
+              <path d="M 38 44 C 35 22 46 13 60 13 C 74 13 85 22 82 44 M 44 26 C 56 18 70 20 78 30 M 41 34 C 54 24 70 26 80 36" fill="none" stroke="#0f172a" stroke-width="1.2" />
+              <rect x="43" y="42" width="14" height="9" rx="3" fill="none" stroke="#0f172a" stroke-width="1.4" />
+              <rect x="63" y="42" width="14" height="9" rx="3" fill="none" stroke="#0f172a" stroke-width="1.4" />
+              <circle cx="50" cy="46.5" r="1.8" fill="#0f172a" /><circle cx="70" cy="46.5" r="1.8" fill="#0f172a" />
+              <path d="M 52 64 Q 60 69 68 64 M 72 56 L 77 52 M 70 62 L 75 58" fill="none" stroke="#334155" stroke-width="1" />
+            </svg>
+            <span class="mini-score" style="color: var(--accent);">4단계 · 45점</span>
+            <span class="mini-meta">정밀 잉크 펜화<br/>토큰 1.4× · 5분</span>
+          </div>
+          <div class="mini-stage-card is-highlight" data-jump-stage="5">
+            <svg viewBox="0 0 120 100" width="100%" aria-hidden="true">
+              <rect width="120" height="100" fill="#dbeafe" rx="6" />
+              <circle cx="60" cy="48" r="36" fill="#ffffff" fill-opacity="0.65" />
+              <path d="M 28 98 C 32 78 46 74 60 88 C 74 74 88 78 92 98 Z" fill="#1e3a8a" />
+              <path d="M 41 40 C 40 60 46 72 60 77 C 74 72 80 60 79 40 C 78 24 70 20 60 20 C 50 20 42 24 41 40 Z" fill="#f5c69c" stroke="#8b5434" stroke-width="1.2" />
+              <path d="M 38 44 C 35 22 46 13 60 13 C 74 13 85 22 82 44 C 78 32 68 28 60 28 C 52 28 42 32 38 44 Z" fill="#0f172a" />
+              <rect x="43" y="42" width="14" height="9" rx="3" fill="#ffffff" fill-opacity="0.55" stroke="#0f172a" stroke-width="1.6" />
+              <rect x="63" y="42" width="14" height="9" rx="3" fill="#ffffff" fill-opacity="0.55" stroke="#0f172a" stroke-width="1.6" />
+              <circle cx="50" cy="46.5" r="1.8" fill="#0f172a" /><circle cx="70" cy="46.5" r="1.8" fill="#0f172a" />
+              <path d="M 52 64 Q 60 69 68 64" fill="none" stroke="#c25247" stroke-width="1.8" />
+            </svg>
+            <span class="mini-score" style="color: var(--ok);">5단계 · 100점</span>
+            <span class="mini-meta">Sonnet+하네스<br/>토큰 0.8× · 4분</span>
+          </div>
+        </div>
+
+        <div class="studio-footer">
+          <button type="button" class="step-ctrl" id="stagePrev">← 이전 단계</button>
+          <span class="step-counter" id="stageCounter">1 / 5 단계</span>
+          <button type="button" class="step-ctrl" id="stageNext">다음 단계 →</button>
+        </div>
+      </div>
+
+      <!-- Before → After 프로세스 전환 SVG + Step-through -->
+      <p class="sec-intro" style="margin-top: 20px;">그림판 실험의 원리는 모든 연구 개발 업무에 그대로 적용된다. 아래 개선 단계를 클릭해 Before(모델 의존)와 After(하네스 엔지니어링)의 흐름 차이를 확인한다.</p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 258" width="100%" role="img" aria-label="Before 모델 추론 의존 루프와 After 하네스 4단계 프로세스 전환 비교 다이어그램" data-stepper-svg="main">
+          <defs>
+            <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+            <marker id="arr-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+
+          <!-- BEFORE 행 -->
+          <rect x="10" y="14" width="740" height="96" rx="12" fill="var(--danger-soft)" stroke="var(--danger-border)" stroke-width="1.5" />
+          <text x="24" y="36" fill="var(--danger)" font-size="12" font-weight="800">BEFORE • 불안해서 시작부터 Opus 최대 추론 (최대 10점 · 2시간 · 토큰 5×)</text>
+
+          <rect x="24" y="48" width="150" height="48" rx="9" fill="var(--svg-box)" stroke="var(--danger-border)" stroke-width="1.4" />
+          <text x="99" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="700">불안감 + 모호한 지시</text>
+          <text x="99" y="86" text-anchor="middle" fill="var(--svg-muted)" font-size="11">기준 없이 바로 시작</text>
+
+          <line x1="174" y1="72" x2="206" y2="72" stroke="var(--danger)" stroke-width="1.6" marker-end="url(#arr-muted)" />
+
+          <rect x="210" y="48" width="170" height="48" rx="9" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.8" />
+          <text x="295" y="69" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="800">Opus 5.5 + 최대 추론</text>
+          <text x="295" y="86" text-anchor="middle" fill="var(--svg-muted)" font-size="11">맨손 시행착오 수십 회</text>
+
+          <line x1="380" y1="72" x2="412" y2="72" stroke="var(--danger)" stroke-width="1.6" marker-end="url(#arr-muted)" />
+
+          <rect x="416" y="48" width="156" height="48" rx="9" fill="var(--svg-box)" stroke="var(--danger-border)" stroke-width="1.4" />
+          <text x="494" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="700">토큰 5× 소모</text>
+          <text x="494" y="86" text-anchor="middle" fill="var(--svg-muted)" font-size="11">품질은 10점 천장</text>
+
+          <line x1="572" y1="72" x2="604" y2="72" stroke="var(--danger)" stroke-width="1.6" marker-end="url(#arr-muted)" />
+
+          <rect x="608" y="48" width="128" height="48" rx="9" fill="var(--svg-box)" stroke="var(--danger-border)" stroke-width="1.4" />
+          <text x="672" y="69" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="700">세션 종료 시</text>
+          <text x="672" y="86" text-anchor="middle" fill="var(--danger)" font-size="11" font-weight="700">노하우 휘발</text>
+
+          <!-- AFTER 행 -->
+          <rect x="10" y="128" width="740" height="118" rx="12" fill="var(--ok-soft)" stroke="var(--ok-border)" stroke-width="1.5" />
+          <text x="24" y="150" fill="var(--ok)" font-size="12" font-weight="800">AFTER • 하네스 엔지니어링형 (Sonnet 5.5로 100점 · 토큰 0.8× · 노드 클릭)</text>
+
+          <g class="svg-node" data-step="1">
+            <rect x="24" y="164" width="158" height="66" rx="10" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="1.8" />
+            <text x="103" y="186" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">전환 1</text>
+            <text x="103" y="204" text-anchor="middle" fill="var(--svg-text)" font-size="12.5" font-weight="800">목표·기준 언어화</text>
+            <text x="103" y="220" text-anchor="middle" fill="var(--svg-muted)" font-size="11">합격 조건 명시</text>
+          </g>
+
+          <line x1="182" y1="197" x2="206" y2="197" stroke="var(--ok)" stroke-width="2" class="flow-line-anim" marker-end="url(#arr-ok)" />
+
+          <g class="svg-node" data-step="2">
+            <rect x="210" y="164" width="158" height="66" rx="10" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="1.8" />
+            <text x="289" y="186" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">전환 2</text>
+            <text x="289" y="204" text-anchor="middle" fill="var(--svg-text)" font-size="12.5" font-weight="800">전용 도구 연결</text>
+            <text x="289" y="220" text-anchor="middle" fill="var(--svg-muted)" font-size="11">변환기·MCP 제공</text>
+          </g>
+
+          <line x1="368" y1="197" x2="392" y2="197" stroke="var(--ok)" stroke-width="2" class="flow-line-anim" marker-end="url(#arr-ok)" />
+
+          <g class="svg-node" data-step="3">
+            <rect x="396" y="164" width="158" height="66" rx="10" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="1.8" />
+            <text x="475" y="186" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">전환 3</text>
+            <text x="475" y="204" text-anchor="middle" fill="var(--svg-text)" font-size="12.5" font-weight="800">스킬 분리 문서화</text>
+            <text x="475" y="220" text-anchor="middle" fill="var(--svg-muted)" font-size="11">역할별 절차 고정</text>
+          </g>
+
+          <line x1="554" y1="197" x2="578" y2="197" stroke="var(--ok)" stroke-width="2" class="flow-line-anim" marker-end="url(#arr-ok)" />
+
+          <g class="svg-node" data-step="4">
+            <rect x="582" y="164" width="154" height="66" rx="10" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="1.8" />
+            <text x="659" y="186" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">전환 4</text>
+            <text x="659" y="204" text-anchor="middle" fill="var(--svg-text)" font-size="12.5" font-weight="800">피드백 자산화</text>
+            <text x="659" y="220" text-anchor="middle" fill="var(--svg-muted)" font-size="11">낮은 모델로 100점</text>
+          </g>
+        </svg>
+        <div class="diagram-caption">그림 1. 모델 스펙 의존 루프(Before)와 4단계 하네스 엔지니어링 전환(After)</div>
+      </div>
+
+      <div class="stepper" data-stepper="main">
+        <div class="stepper-nav">
+          <button type="button" class="step-tab active" data-step="1">전환 1 · 목표와 기준</button>
+          <button type="button" class="step-tab" data-step="2">전환 2 · 전용 도구</button>
+          <button type="button" class="step-tab" data-step="3">전환 3 · 스킬 분리</button>
+          <button type="button" class="step-tab" data-step="4">전환 4 · 하네스 자산화</button>
+        </div>
+        <div class="step-body">
+          <div class="step-panel active" data-step="1">
+            <h3>전환 1. 프롬프트에 '목표'와 '합격 기준' 두 가지를 명시한다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>"사진을 그려줘"처럼 목표만 적는다. AI가 임의로 종료한다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>"원본 윤곽·안경·비율을 일치시켜라"처럼 완료 기준을 함께 적는다.</div>
+            </div>
+            <p>장황한 배경 설명은 필요 없다. AI 에이전트가 루프를 멈출지 계속 돌릴지 판단하는 기준은 오직 명시된 합격 조건뿐이다.</p>
+          </div>
+          <div class="step-panel" data-step="2">
+            <h3>전환 2. 맨손 추론 대신 '전용 도구'를 쥐여 준다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>Opus 5.5 최대 추론으로 마우스 좌표를 2시간 동안 찍어 본다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>기름종이 역할의 SVG 선화 변환기와 붓 역할의 MCP 제어 도구를 준다.</div>
+            </div>
+            <p>좋은 요리가 손질된 재료에서 시작하듯, 에이전트도 전용 <button type="button" class="term-btn" data-term="도구 / MCP (Tool &amp; Model Context Protocol)" data-def="AI 모델이 외부 앱, 변환 스크립트, 파일 시스템을 표준 인터페이스로 정밀 제어하도록 연결하는 실행 수단.">도구와 MCP</button>를 받으면 시행착오 루프가 단숨에 사라진다.</p>
+          </div>
+          <div class="step-panel" data-step="3">
+            <h3>전환 3. 복합 과제를 역할별 '스킬(Skill)'로 쪼개 문서화한다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>선화 도구 1개만 쓰니 흑백 단선으로만 그려져 명암과 색이 빠진다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong><code>sketch-photo</code>와 <code>paint-photo</code> 스킬로 분리해 브러시·명암 요령을 적는다.</div>
+            </div>
+            <p>한 프롬프트에 모든 요구를 몰아넣으면 모델이 흔들린다. 작업을 역할별 스킬 폴더로 나누고 각 요령을 문서화하면 품질 상한이 열린다.</p>
+          </div>
+          <div class="step-panel" data-step="4">
+            <h3>전환 4. 피드백을 하네스 폴더에 축적해 낮은 모델로 100점을 뽑는다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>결과를 고치고 대화를 닫는다. 다음 작업에 똑같은 설명을 반복한다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>수정 피드백을 에이전트가 스스로 스킬 문서에 반영해 폴더에 저장한다.</div>
+            </div>
+            <p>신입 사원이 OJT를 거쳐 조직에 적응하듯, <button type="button" class="term-btn" data-term="하네스 엔지니어링 (Harness Engineering)" data-def="도구 사용법, 작업 기준, 피드백을 스킬과 문서로 구조화해 낮은 모델·적은 토큰으로도 고품질 결과를 재현하는 설계 활동.">하네스 엔지니어링</button>이 끝나면 Sonnet 5.5도 낮은 사고 수준으로 100점 결과를 재현한다.</p>
+          </div>
+        </div>
+        <div class="stepper-footer">
+          <button type="button" class="step-ctrl" data-action="prev">← 이전</button>
+          <span class="step-counter" data-role="counter">1 / 4</span>
+          <button type="button" class="step-ctrl" data-action="next">다음 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. 도입 전후 변화 비교 + 인터랙티브 월간 ROI 시뮬레이터 + 품질 vs 토큰 효율 SVG -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="sec-title">도입 전후 변화 비교: 왜 적은 토큰으로 100점이 나오는가</h2>
+      </div>
+
+      <!-- 인터랙티브 월간 토큰·시간 ROI 계산기 -->
+      <div class="roi-box">
+        <div class="roi-top">
+          <strong>내 반복 업무 ROI 시뮬레이터 (슬라이더를 움직여 본다)</strong>
+          <span class="roi-freq-pill" id="roiFreqLabel">월 10회 반복 업무 기준</span>
+        </div>
+        <input type="range" min="1" max="30" value="10" class="roi-slider" id="roiSlider" aria-label="월간 반복 업무 횟수 선택" />
+        <div class="roi-grid">
+          <div class="roi-card bad">
+            <span class="roi-label">Opus 5.5 최대 추론 (매번 맨손)</span>
+            <span class="roi-val" id="roiBadTime">20.0시간 / 토큰 50×</span>
+            <span class="roi-sub">도달 품질: 10점 천장 · 노하우 축적 0%</span>
+          </div>
+          <div class="roi-card good">
+            <span class="roi-label">Sonnet 5.5 + 하네스 (초기 세팅 30분 포함)</span>
+            <span class="roi-val" id="roiGoodTime">1.2시간 / 토큰 8×</span>
+            <span class="roi-sub">도달 품질: 100점 일관 재현 · 스킬 영구 자산</span>
+          </div>
+          <div class="roi-card save">
+            <span class="roi-label">월간 순수 절감 효과</span>
+            <span class="roi-val" id="roiSaveVal">18.8시간 · 토큰 84% 절감</span>
+            <span class="roi-sub" id="roiSaveSub">품질은 10배(10→100점), 비용은 1/6 수준</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>비교 항목</th>
+              <th>낮은 모델 바이브코딩<br/>(Sonnet 5.5 기본)</th>
+              <th>최상위 모델 최대 추론<br/>(Opus 5.5 Max)</th>
+              <th>낮은 모델 + 하네스<br/>(Sonnet 5.5 + 도구·스킬)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>퍼포먼스 지수</strong></td>
+              <td><span class="badge-warn">7 ~ 8점</span></td>
+              <td><span class="badge-danger">10점 (단독 천장)</span></td>
+              <td><span class="badge-good">100점 (10 × 10)</span></td>
+            </tr>
+            <tr>
+              <td><strong>토큰 소모량</strong></td>
+              <td>1.0× (기준)</td>
+              <td><span class="badge-danger">5.0× (루프 폭증)</span></td>
+              <td><span class="badge-good">0.8× (탐색 생략)</span></td>
+            </tr>
+            <tr>
+              <td><strong>소요 시간</strong></td>
+              <td>3 ~ 8분</td>
+              <td>약 120분 (2시간)</td>
+              <td><span class="badge-good">약 4분</span></td>
+            </tr>
+            <tr>
+              <td><strong>품질 편차</strong></td>
+              <td>실행마다 결과 불규칙</td>
+              <td>높지만 도구 없어 한계</td>
+              <td>스킬 기준대로 일관 재현</td>
+            </tr>
+            <tr>
+              <td><strong>지식 축적</strong></td>
+              <td>대화창 종료 시 소멸</td>
+              <td>대화창 종료 시 소멸</td>
+              <td><span class="badge-good">폴더·스킬로 영구 자산</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 인라인 SVG #2: 품질 점수 vs 토큰·시간 효율 매트릭스 -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 284" width="100%" role="img" aria-label="토큰 소모량 대비 결과물 퍼포먼스 비교 차트: Opus 5.5 최대 추론은 토큰이 5배 들어도 10점에 머물지만, Sonnet 5.5 하네스 결합은 0.8배 토큰으로 100점에 도달한다">
+          <defs>
+            <marker id="arr-jump" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+            <marker id="arr-cost" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+          </defs>
+
+          <!-- 최적 구역 강조 -->
+          <rect x="82" y="24" width="260" height="96" rx="12" fill="var(--ok-soft)" stroke="var(--ok-border)" stroke-width="1.6" stroke-dasharray="5,4" />
+          <text x="96" y="45" fill="var(--ok)" font-size="11.5" font-weight="800">목표 구역: 적은 토큰 + 100점 품질</text>
+
+          <!-- 좌표축 -->
+          <line x1="76" y1="234" x2="720" y2="234" stroke="var(--svg-border)" stroke-width="1.8" />
+          <line x1="76" y1="22" x2="76" y2="234" stroke="var(--svg-border)" stroke-width="1.8" />
+
+          <!-- 수평 가이드선 -->
+          <line x1="76" y1="194" x2="720" y2="194" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,4" />
+          <line x1="76" y1="138" x2="720" y2="138" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,4" />
+          <line x1="76" y1="68" x2="720" y2="68" stroke="var(--border)" stroke-width="1" stroke-dasharray="3,4" />
+
+          <!-- Y축 눈금 -->
+          <text x="66" y="238" text-anchor="end" fill="var(--svg-muted)" font-size="11">0점</text>
+          <text x="66" y="198" text-anchor="end" fill="var(--svg-muted)" font-size="11" font-weight="700">10점</text>
+          <text x="66" y="142" text-anchor="end" fill="var(--svg-muted)" font-size="11">50점</text>
+          <text x="66" y="72" text-anchor="end" fill="var(--ok)" font-size="12" font-weight="800">100점</text>
+          <text x="20" y="132" text-anchor="middle" fill="var(--svg-text)" font-size="11.5" font-weight="800" transform="rotate(-90 20 132)">결과물 퍼포먼스</text>
+
+          <!-- X축 눈금 -->
+          <text x="160" y="254" text-anchor="middle" fill="var(--ok)" font-size="11.5" font-weight="700">0.8× (최소)</text>
+          <text x="260" y="254" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">1.0× ~ 1.4×</text>
+          <text x="450" y="254" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">3.0×</text>
+          <text x="630" y="254" text-anchor="middle" fill="var(--danger)" font-size="11.5" font-weight="700">5.0× (2시간·폭증)</text>
+          <text x="400" y="274" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="800">토큰 소모량 및 시행착오 시간 →</text>
+
+          <!-- 경로 1: 잘못된 방향 -->
+          <path d="M 244 206 Q 420 202 612 194" fill="none" stroke="var(--danger)" stroke-width="2.4" class="flow-line-anim" marker-end="url(#arr-cost)" />
+          <text x="435" y="185" text-anchor="middle" fill="var(--danger)" font-size="11.5" font-weight="800">시작부터 모델·추론만 올림 → 토큰 5배, 점수 +2점</text>
+
+          <!-- 경로 2: 하네스 도약 -->
+          <path d="M 232 200 Q 252 162 284 146" fill="none" stroke="var(--accent)" stroke-width="2.4" />
+          <path d="M 284 140 Q 240 94 176 74" fill="none" stroke="var(--ok)" stroke-width="3.2" class="flow-line-anim" marker-end="url(#arr-jump)" />
+          <text x="394" y="98" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="800">도구 + 스킬 하네스 → 품질 ×10 도약</text>
+
+          <!-- 포인트들 -->
+          <circle cx="232" cy="206" r="8" fill="var(--warn)" stroke="#ffffff" stroke-width="2" />
+          <text x="232" y="226" text-anchor="middle" fill="var(--warn)" font-size="11.5" font-weight="800">Sonnet 5.5 기본 (7~8점)</text>
+
+          <circle cx="624" cy="194" r="9" fill="var(--danger)" stroke="#ffffff" stroke-width="2" />
+          <text x="624" y="176" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="800">Opus 5.5 최대 (10점)</text>
+
+          <circle cx="290" cy="144" r="8" fill="var(--accent)" stroke="#ffffff" stroke-width="2" />
+          <text x="384" y="148" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="800">도구 연결 (45점 · 정밀 펜화)</text>
+
+          <circle cx="162" cy="68" r="12" fill="var(--ok)" stroke="#ffffff" stroke-width="2.5" />
+          <text x="192" y="73" fill="var(--ok)" font-size="13" font-weight="900">Sonnet 5.5 + 하네스 (100점)</text>
+          <text x="192" y="91" fill="var(--svg-text)" font-size="11.5" font-weight="700">낮은 사고 수준 · 0.8× 토큰</text>
+        </svg>
+        <div class="diagram-caption">그림 2. 모델 스펙만 높이면 우하단(고비용·저효율)으로 밀리고, 하네스를 붙이면 좌상단(저토큰·100점)으로 도약한다</div>
+      </div>
+    </section>
+
+    <!-- 04. 내 업무에 바로 쓰는 실행 플레이북 -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">오늘 바로 복사해 쓰는 하네스 실행 플레이북</h2>
+      </div>
+
+      <details class="accordion" open>
+        <summary>
+          <span class="sum-left"><span class="pb-tag">STEP 1 · 기준 고정</span> 7점을 8~9점으로 즉시 올리는 '목표 + 합격 기준' 프롬프트</span>
+        </summary>
+        <div class="accordion-body">
+          <ul>
+            <li>긴 배경 설명을 빼고 목표, 합격 기준, 금지 사항 3줄만 적는다.</li>
+            <li>완료 판정 기준을 수치나 체크 항목으로 적어야 에이전트가 스스로 루프를 검증한다.</li>
+          </ul>
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-dots"><span class="dot" style="background:#ef4444;"></span><span class="dot" style="background:#f59e0b;"></span><span class="dot" style="background:#10b981;"></span> prompt_goal_criteria.md</span>
+              <button type="button" class="copy-code-btn">복사</button>
+            </div>
+            <pre><code>[목표]
+- 입력 파일({파일 경로})을 분석해 {산출물 형태}를 생성한다.
+
+[합격 기준 (모두 만족할 때까지 루프를 반복한다)]
+1. 핵심 수치가 원본 로그/코드의 실제 값과 100% 일치한다.
+2. 누락된 케이스가 있으면 추측하지 말고 '확인 불가'로 명시한다.
+3. 최종 결과는 {지정 파일 경로}에 저장하고 검증 명령을 1회 실행한다.
+
+[금지 사항]
+- 근거 없는 요약이나 임의의 범위 축소를 금지한다.</code></pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>
+          <span class="sum-left"><span class="pb-tag ok">STEP 2 · 100점 자산화</span> 성공한 작업을 다음번 100점용 '스킬(Skill)'로 문서화하는 프롬프트</span>
+        </summary>
+        <div class="accordion-body">
+          <ul>
+            <li>피드백을 주고받아 만족스러운 결과를 얻은 직후에 이 프롬프트를 실행한다.</li>
+            <li>에이전트가 시행착오 요령을 스킬 문서로 정리하면 다음부터 낮은 모델로 1회 만에 재현한다.</li>
+          </ul>
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-dots"><span class="dot" style="background:#ef4444;"></span><span class="dot" style="background:#f59e0b;"></span><span class="dot" style="background:#10b981;"></span> prompt_save_skill.md</span>
+              <button type="button" class="copy-code-btn">복사</button>
+            </div>
+            <pre><code>방금 완료한 작업의 절차와 내가 준 피드백을 재사용 가능한 스킬 문서로 정리한다.
+
+[생성 위치]
+- .agents/skills/{작업명}/SKILL.md
+
+[필수 포함 항목]
+1. 작업 분리: 성격이 다른 하위 단계(예: 파싱 / 분석 / 시각화)를 구분한다.
+2. 도구 사용법: 어떤 스크립트나 CLI 도구를 어떤 옵션으로 실행하는지 명시한다.
+3. 실패 방지 규칙: 방금 겪은 시행착오와 금지 패턴을 체크리스트로 적는다.
+4. 경량 모델 기준: Sonnet 5.5 기본 사고 수준에서도 오해 없이 실행하도록 단문으로 쓴다.</code></pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>
+          <span class="sum-left"><span class="pb-tag purple">STEP 3 · 사전 설계</span> 비싼 모델 켜기 전 3분 '도구·하네스 설계' 사전 질문</span>
+        </summary>
+        <div class="accordion-body">
+          <ul>
+            <li>결과가 부족할까 봐 Opus 5.5 최대 추론을 켜기 전에 먼저 도구와 스킬 구조를 묻는다.</li>
+            <li>맨손 추론을 스크립트 1개와 기준 문서 1개로 바꾸면 토큰을 크게 절약한다.</li>
+          </ul>
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-dots"><span class="dot" style="background:#ef4444;"></span><span class="dot" style="background:#f59e0b;"></span><span class="dot" style="background:#10b981;"></span> prompt_design_harness.md</span>
+              <button type="button" class="copy-code-btn">복사</button>
+            </div>
+            <pre><code>이 작업을 바로 실행하지 말고, 낮은 모델(Sonnet 5.5)이 적은 토큰으로 100점 결과를 내기 위한 하네스 설계안부터 제안한다.
+
+[답변 항목]
+1. 에이전트가 맨손으로 헤맬 병목 구간 2곳
+2. 그 병목을 제거할 전용 도구(스크립트, 파서, 변환기, MCP) 1~2개
+3. 작업을 분리해 문서화할 스킬(Skill) 목록과 각 스킬의 합격 기준</code></pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 05. 우리 팀 프로세스 개선 아이디어 & 주의 사항 -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2 class="sec-title">우리 팀에 응용할 하네스 아이디어 &amp; 주의 사항</h2>
+      </div>
+      <div class="idea-list">
+        <article class="idea-card-wide">
+          <div class="card-kicker">IDEA 01 • MPA/MRA Keypoint V-SLAM 실차 로그 진단 하네스</div>
+          <h3>거대 로그를 비싼 모델에 통째로 넘기지 않고 '파서 도구 + 진단 스킬'로 쪼갠다</h3>
+          <div class="pipe-row" aria-label="V-SLAM 진단 하네스 파이프라인">
+            <span class="pipe-chip">실차 주행 로그</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip tool">도구: 이상 프레임 Python 파서</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">스킬: vslam-reloc-triage</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">Sonnet 100점 리포트</span>
+          </div>
+          <p>저조도·역광·반복 패턴 구간의 Relocalization 실패를 분석할 때 최상위 모델로 로그를 통째로 읽히면 토큰만 소모한다. 이상 프레임만 추출하는 스크립트(도구)와 원인 분류 기준(스킬)을 묶으면 낮은 모델도 100점 원인 리포트를 뽑는다.</p>
+          <div class="idea-example">
+            <strong>하네스 구성 예시 — [vslam-reloc-triage]</strong>
+            <ul>
+              <li><strong>전용 도구</strong>: 특징점 매칭 수 급감 구간과 Pose 오차 스파이크를 JSON으로 자르는 경량 Python 파서.</li>
+              <li><strong>스킬 분리</strong>: <code>extract-failure-window</code>(구간 추출) → <code>classify-mismatch-cause</code>(원인 분류).</li>
+              <li><strong>기대 효과</strong>: Opus 5.5 최대 추론 대비 토큰 70% 이상 절감, 야간·반복 패턴별 분류 일관성 확보.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="idea-card-wide">
+          <div class="card-kicker">IDEA 02 • BEV Semantic SLAM &amp; World Map 단계별 스킬 분리</div>
+          <h3>주차공간·객체·Freespace 처리 파이프라인을 역할별 스킬로 분리해 설계한다</h3>
+          <div class="pipe-row" aria-label="BEV World Map 스킬 분리 파이프라인">
+            <span class="pipe-chip">BEV 인식 입력</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">스킬 1: bev-dynamic-filter</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">스킬 2: worldmap-merge-verify</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">규약 일치 모듈</span>
+          </div>
+          <p>흑백 스케치와 컬러 채색 스킬을 분리해 화질을 끌어올린 원리를 차기 BEV Semantic SLAM에 적용한다. 동적 객체 필터링과 장기 World Map 병합 기준을 별도 스킬로 문서화하면 낮은 모델로도 규약 위반 없는 모듈 코드를 생성한다.</p>
+          <div class="idea-example">
+            <strong>하네스 구성 예시 — [bev-worldmap-pipeline]</strong>
+            <ul>
+              <li><strong>스킬 1 (<code>bev-dynamic-filter</code>)</strong>: 정적 주차공간과 동적 이동 객체의 분리 기준 및 프레임 경계 조건 문서화.</li>
+              <li><strong>스킬 2 (<code>worldmap-merge-verify</code>)</strong>: 계절·주차 차량 변동 시 World Map 갱신·경량화 검증 명령 고정.</li>
+              <li><strong>기대 효과</strong>: 새 연구원이 합류해도 같은 하네스로 동일한 아키텍처 품질을 즉시 재현.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="idea-card-wide">
+          <div class="card-kicker">IDEA 03 • 고객사 송부용 시험 주행 분석 HTML 생성 하네스</div>
+          <h3>조건별 성공률 표와 패치 전후 시각화 규칙을 스킬로 고정한다</h3>
+          <div class="pipe-row" aria-label="시험 분석 리포트 하네스 파이프라인">
+            <span class="pipe-chip">시험 주행 CSV</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip tool">도구: 성공률·SVG 변환기</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">스킬: field-test-report-html</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">송부용 HTML 완성</span>
+          </div>
+          <p>실차 검증 결과를 정리할 때마다 최상위 모델로 레이아웃부터 다시 짜지 않는다. 지하주차장·야간·동적 장애물별 성공률 표 템플릿과 SVG 차트 생성 스크립트를 하네스로 묶으면 낮은 모델이 몇 분 만에 송부용 리포트를 완성한다.</p>
+          <div class="idea-example">
+            <strong>하네스 구성 예시 — [field-test-report-html]</strong>
+            <ul>
+              <li><strong>전용 도구</strong>: CSV 시험 로그를 조건별 성공률 JSON과 비교 SVG로 변환하는 스크립트.</li>
+              <li><strong>합격 기준</strong>: 패치 전후 지표 누락 0건, 사내 내부 경로·고유명사 자동 마스킹 검사 통과.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <details class="accordion">
+        <summary><span class="sum-left">도입 전 반드시 점검할 주의 사항 (Trade-offs)</span></summary>
+        <div class="accordion-body">
+          <ul>
+            <li><strong>1회성 업무에는 하네스를 만들지 않는다</strong>: 처음 하네스를 세팅할 때는 기준 정의와 피드백에 시간이 든다. 1회로 끝나는 작업은 순정 에이전트로 바로 끝내고, 3회 이상 반복되는 업무만 스킬로 자산화한다.</li>
+            <li><strong>모델이 발전하면 오래된 하네스를 덜어낸다</strong>: 차세대 모델은 기존에 수동 세팅하던 도구 제어를 기본으로 처리한다. 분기마다 스킬 폴더를 점검해 불필요해진 규칙을 삭제하고 가볍게 유지한다.</li>
+            <li><strong>인간의 핵심 경쟁력은 '목표·기준 정의와 위임 안목'이다</strong>: 모델과 도구가 강해질수록 중요한 문제를 고르는 눈이 격차를 만든다. 어디까지 위임할지 판단하는 안목도 함께 키운다.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- 06. 10분 실험 체크리스트 + 용어 사전 + 참고 근거 -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2 class="sec-title">이번 주 10분 실험 체크리스트 &amp; 참고 근거</h2>
+      </div>
+
+      <div class="check-progress-wrap">
+        <div class="check-progress-track"><div class="check-progress-fill" id="checkProgressFill"></div></div>
+        <div class="check-status" id="checkStatus">완료: 0 / 4</div>
+      </div>
+
+      <ul class="checklist" id="actionChecklist">
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="i03-1" />
+            <span>이번 주 반복 업무 1개를 고르고 '목표'와 '합격 기준' 3줄을 플레이북 1 형식으로 적는다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="i03-2" />
+            <span>Opus 5.5 최대 추론을 켜기 전, 플레이북 3으로 에이전트에게 필요한 전용 스크립트(도구) 1개를 먼저 묻는다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="i03-3" />
+            <span>만족스러운 결과를 얻은 직후 플레이북 2를 실행해 작업 절차를 <code>SKILL.md</code> 파일로 저장한다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="i03-4" />
+            <span>저장한 스킬을 적용해 낮은 모델(Sonnet 5.5)로 같은 작업을 다시 돌리고 속도와 토큰을 비교한다.</span>
+          </label>
+        </li>
+      </ul>
+
+      <dl class="glossary-grid">
+        <div class="glossary-item">
+          <dt>AI 에이전트 (AI Agent)</dt>
+          <dd>목표를 받아 도구를 호출하고 결과를 스스로 확인하며 완료할 때까지 루프를 반복하는 실행 시스템.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>하네스 (Harness)</dt>
+          <dd>AI 에이전트가 인간의 기준대로 동작하도록 제어하는 작업 절차, 도구 사용법, 스킬 문서의 총합.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>하네스 엔지니어링 (Harness Engineering)</dt>
+          <dd>도구와 작업 기준을 폴더·스킬로 사전 구조화해 낮은 모델과 적은 토큰으로 고품질 결과를 재현하는 설계 방식.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>스킬 (Skill)</dt>
+          <dd>특정 하위 작업의 절차, 도구 호출 방식, 품질 기준을 독립 문서로 정의한 재사용 모듈.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>사고 수준 (Thinking Effort)</dt>
+          <dd>모델이 답을 내기 전 내부 추론과 시행착오 루프에 할당하는 연산량과 토큰 예산 설정.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>도구 / MCP (Tool &amp; MCP)</dt>
+          <dd>에이전트가 변환 스크립트, 외부 앱, 파일 시스템을 표준 방식으로 정밀 조작하도록 연결하는 실행 수단.</dd>
+        </div>
+      </dl>
+
+      <div class="ref-box">
+        <strong>참고 근거 및 실전 데모 영상</strong>
+        <p>같은 사진과 윈도우 그림판으로 5단계(기본 → 기준 → 최대 추론 → 도구 → 하네스)를 비교한 실측 데모를 근거로 삼았다. 이를 연구원 업무 프로세스 관점으로 재구성했다.</p>
+        <div class="ts-row">
+          <a class="ts-chip" href="https://youtu.be/-cNmsRZQuGk?t=67" target="_blank" rel="noopener">▶ 01:07 모델·도구·하네스 구조</a>
+          <a class="ts-chip" href="https://youtu.be/-cNmsRZQuGk?t=206" target="_blank" rel="noopener">▶ 03:26 목표와 기준 적기</a>
+          <a class="ts-chip" href="https://youtu.be/-cNmsRZQuGk?t=267" target="_blank" rel="noopener">▶ 04:27 최대 추론과 2시간 비용</a>
+          <a class="ts-chip" href="https://youtu.be/-cNmsRZQuGk?t=380" target="_blank" rel="noopener">▶ 06:20 도구 제공 (LineDraw·MCP)</a>
+          <a class="ts-chip" href="https://youtu.be/-cNmsRZQuGk?t=480" target="_blank" rel="noopener">▶ 08:00 스킬로 하네스 세팅</a>
+          <a class="ts-chip" href="https://youtu.be/-cNmsRZQuGk?t=559" target="_blank" rel="noopener">▶ 09:19 낮은 모델·고품질 결과</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>ASD-STE100 규격 • 연구원 업무 프로세스 개선 브리핑</span>
+      <a class="nav-back" href="../index.html">전체 아카이브 보기 →</a>
+    </footer>
+  </main>
+
+  <div class="term-sheet" id="termSheet" role="dialog" aria-live="polite" aria-hidden="true">
+    <div class="term-sheet-head">
+      <strong id="termSheetTitle">용어</strong>
+      <button type="button" class="term-sheet-close" id="termSheetClose">닫기</button>
+    </div>
+    <p id="termSheetDef"></p>
+  </div>
+
+  <div class="toast" id="toast">복사했습니다.</div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const issueId = document.body.getAttribute("data-issue-id") || "default";
+
+      // 1. 읽기 진행률 바
+      const progressBar = document.getElementById("progressBar");
+      function updateProgress() {
+        const scrollTop = window.scrollY || root.scrollTop;
+        const docHeight = root.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. 헤더 100점 카운트업 모션
+      const countEl = document.getElementById("heroCount100");
+      if (countEl) {
+        let cur = 10;
+        const stepTimer = setInterval(function () {
+          cur += 6;
+          if (cur >= 100) {
+            countEl.textContent = "10 × 10 = 100점";
+            clearInterval(stepTimer);
+          } else {
+            countEl.textContent = "10 × 10 = " + cur + "점";
+          }
+        }, 28);
+      }
+
+      // 3. 다크/라이트 테마
+      const themeBtn = document.getElementById("themeToggle");
+      function setTheme(theme) {
+        if (theme === "dark") {
+          root.setAttribute("data-theme", "dark");
+          themeBtn.textContent = "라이트";
+        } else {
+          root.removeAttribute("data-theme");
+          themeBtn.textContent = "다크";
+        }
+        try { localStorage.setItem("ai_newsletter_theme", theme); } catch (e) {}
+      }
+      try { if (localStorage.getItem("ai_newsletter_theme") === "dark") setTheme("dark"); } catch (e) {}
+      themeBtn.addEventListener("click", function () {
+        setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      // 4. 글자 크기 조절
+      let fontScale = 1;
+      function applyFontScale() { root.style.setProperty("--font-scale", fontScale.toFixed(2)); }
+      document.getElementById("fontDec").addEventListener("click", function () {
+        fontScale = Math.max(0.85, fontScale - 0.08);
+        applyFontScale();
+      });
+      document.getElementById("fontInc").addEventListener("click", function () {
+        fontScale = Math.min(1.25, fontScale + 0.08);
+        applyFontScale();
+      });
+
+      // 5. 토스트 & 클립보드 복사 유틸
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+      }
+      function copyText(text, successMsg, btnEl) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg);
+            if (btnEl) {
+              const orig = btnEl.textContent;
+              btnEl.textContent = "✓ 복사됨";
+              btnEl.classList.add("copied");
+              setTimeout(function () {
+                btnEl.textContent = orig;
+                btnEl.classList.remove("copied");
+              }, 1600);
+            }
+          }).catch(function () {
+            showToast("직접 선택해 복사하세요.");
+          });
+        } else {
+          showToast("직접 선택해 복사하세요.");
+        }
+      }
+      document.getElementById("copyLinkBtn").addEventListener("click", function () {
+        copyText(window.location.href, "현재 페이지 링크를 복사했습니다.");
+      });
+      document.querySelectorAll(".copy-code-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const block = btn.closest(".code-block");
+          const pre = block ? block.querySelector("pre") : null;
+          if (pre) copyText(pre.textContent.trim(), "플레이북 내용을 복사했습니다.", btn);
+        });
+      });
+
+      // 6. 섹션 01 인터랙티브 곱셈 공식 칩
+      const eqInfo = {
+        model: "<strong>모델(두뇌):</strong> AI 에이전트의 판단 엔진이다. 두뇌만 7점에서 10점으로 키워서는 10배 도약이 불가능하다.",
+        tool: "<strong>도구 / MCP(손과 재료):</strong> 변환 스크립트와 제어 수단이다. 맨손 시행착오를 없애고 10점에서 45점으로 단숨에 끌어올린다.",
+        harness: "<strong>하네스 / 스킬(작업 기준):</strong> 역할별 절차와 피드백 문서다. 낮은 모델도 적은 토큰으로 100점 품질을 재현하게 만든다."
+      };
+      const eqChips = Array.from(document.querySelectorAll(".eq-chip"));
+      const formulaDesc = document.getElementById("formulaDesc");
+      eqChips.forEach(function (chip) {
+        chip.addEventListener("click", function () {
+          const k = chip.getAttribute("data-eq");
+          eqChips.forEach(function (c) { c.classList.toggle("active", c === chip); });
+          if (eqInfo[k] && formulaDesc) formulaDesc.innerHTML = eqInfo[k];
+        });
+      });
+
+      // 7. 섹션 02 5단계 그림 진화 스튜디오 + 드래그 커튼 비교기
+      const stageData = {
+        1: {
+          winTitle: "Paint — stage1_default.png",
+          toolPill: "기본 마우스 제어",
+          capRight: "설정: 순정 기본값",
+          badge: "STAGE 1 • 설정 없음",
+          badgeClass: "warn",
+          shellClass: "",
+          model: "Sonnet 5.5 · 사고 중간",
+          title: "아무 설정 없이 '사진 그려줘'만 시킨다",
+          prompt: "\"폴더 안 사진을 그림판으로 그려줘.\" (기준·도구·스킬 없음)",
+          scoreVal: "7 / 100",
+          scorePct: 7,
+          scoreColor: "var(--warn)",
+          tokenVal: "1.0× (기준)",
+          tokenPct: 20,
+          tokenColor: "var(--accent)",
+          timeVal: "약 3분",
+          timePct: 8,
+          timeColor: "var(--accent)",
+          verdict: "진단: 그림판을 열고 저장까지 끝낸다. 하지만 합격 기준이 없어 원과 직선 낙서에서 조기 종료한다."
+        },
+        2: {
+          winTitle: "Paint — stage2_criteria.png",
+          toolPill: "다각형 도구 선택",
+          capRight: "설정: 목표 + 기준 명시",
+          badge: "STAGE 2 • 기준 추가",
+          badgeClass: "warn",
+          shellClass: "",
+          model: "Sonnet 5.5 · 사고 중간",
+          title: "프롬프트에 '원본과 똑같이' 기준을 적는다",
+          prompt: "\"원본 사진의 윤곽·안경·비율과 최대한 똑같이 그려라.\"",
+          scoreVal: "8 / 100",
+          scorePct: 8,
+          scoreColor: "var(--warn)",
+          tokenVal: "1.3×",
+          tokenPct: 26,
+          tokenColor: "var(--accent)",
+          timeVal: "약 8분",
+          timePct: 14,
+          timeColor: "var(--accent)",
+          verdict: "진단: 다각형 도구를 써서 닮게 흉내 낸다. 단순 바이브코딩으로 낮은 모델이 내는 현실 상한(7~8점)이다."
+        },
+        3: {
+          winTitle: "Paint — stage3_max_thinking.png",
+          toolPill: "다각형 반복 루프",
+          capRight: "설정: 최상위 모델 + 최대 사고",
+          badge: "STAGE 3 • 추론 폭증 (10점 천장)",
+          badgeClass: "danger",
+          shellClass: "mode-danger",
+          model: "Opus 5.5 · 사고 최대 (Max)",
+          title: "불안해서 시작부터 최상위 모델과 최대 추론을 켠다",
+          prompt: "Opus 5.5 + 최대 사고 수준. 도구 없이 마우스 다각형으로 시행착오를 수십 번 반복한다.",
+          scoreVal: "10 / 100 (단독 천장)",
+          scorePct: 16,
+          scoreColor: "var(--danger)",
+          tokenVal: "5.0× (토큰 폭증!)",
+          tokenPct: 100,
+          tokenColor: "var(--danger)",
+          timeVal: "약 120분 (2시간)",
+          timePct: 100,
+          timeColor: "var(--danger)",
+          verdict: "진단: 2시간과 토큰 5배를 태웠는데도 각진 로우폴리 억지 모사에 갇힌다. 모델 스펙만으로는 10점 벽을 못 넘는다."
+        },
+        4: {
+          winTitle: "Paint — stage4_tools_mcp.png",
+          toolPill: "LineDraw + Paint MCP",
+          capRight: "설정: 전용 도구 연결",
+          badge: "STAGE 4 • 전용 도구 도약 (정밀 펜화)",
+          badgeClass: "",
+          shellClass: "",
+          model: "Sonnet 5.5 · 사고 중간",
+          title: "기름종이(SVG 변환)와 붓(MCP)을 쥐여 준다",
+          prompt: "LineDraw로 사진을 SVG 선화로 추출하고 MS Paint MCP로 정밀 해칭 소묘를 그린다.",
+          scoreVal: "45 / 100 (×4.5 도약)",
+          scorePct: 45,
+          scoreColor: "var(--accent)",
+          tokenVal: "1.4× (대폭 절감)",
+          tokenPct: 28,
+          tokenColor: "var(--accent)",
+          timeVal: "약 5분 (24배 단축)",
+          timePct: 12,
+          timeColor: "var(--accent)",
+          verdict: "진단: 3단계 로우폴리와 차원이 다른 프로급 펜화를 5분 만에 뽑는다. 다만 흑백 단선이라 색채·입체 명암만 빠진다."
+        },
+        5: {
+          winTitle: "Paint — stage5_harness_skills.png",
+          toolPill: "Skill: sketch + paint",
+          capRight: "설정: 도구 + 스킬 하네스",
+          badge: "STAGE 5 • 하네스 완성 (10 × 10)",
+          badgeClass: "ok",
+          shellClass: "mode-ok",
+          model: "Sonnet 5.5 · 사고 낮음",
+          title: "스킬을 분리하고 작업 기준을 하네스로 고정한다",
+          prompt: "sketch-photo / paint-photo 스킬 분리 + 선 굵기·광원 명암·채색 절차와 피드백을 문서화한다.",
+          scoreVal: "100 / 100 (×10 도약)",
+          scorePct: 100,
+          scoreColor: "var(--ok)",
+          tokenVal: "0.8× (최소 토큰!)",
+          tokenPct: 16,
+          tokenColor: "var(--ok)",
+          timeVal: "약 4분",
+          timePct: 10,
+          timeColor: "var(--ok)",
+          verdict: "진단: 낮은 모델과 낮은 사고 수준으로 입체 광원·색채·렌즈 반사광까지 완성한다. 가장 적은 토큰으로 100점을 재현한다."
+        }
+      };
+
+      const studioShell = document.getElementById("drawingStudio");
+      const stageBtns = Array.from(document.querySelectorAll(".stage-btn"));
+      const canvasStages = Array.from(document.querySelectorAll(".canvas-stage"));
+      const detailView = document.getElementById("studioDetailView");
+      const curtainView = document.getElementById("studioCurtainView");
+      const compareView = document.getElementById("studioCompareView");
+      const curtainToggleBtn = document.getElementById("curtainToggleBtn");
+      const compareToggleBtn = document.getElementById("compareToggleBtn");
+      const stagePrev = document.getElementById("stagePrev");
+      const stageNext = document.getElementById("stageNext");
+      const stageCounter = document.getElementById("stageCounter");
+
+      let currentStage = 1;
+      let viewMode = "detail"; // detail | curtain | compare
+
+      // 커튼 비교기용 SVG 복제 (중복 마크업 없이 3단계/5단계 SVG 재사용)
+      const mainSvg = detailView.querySelector("svg");
+      function buildCurtainSvg(stageNum, labelText) {
+        const clone = mainSvg.cloneNode(true);
+        clone.querySelectorAll("[id]").forEach(function (el) {
+          el.setAttribute("id", el.getAttribute("id") + "_c" + stageNum);
+        });
+        clone.querySelectorAll("[fill^='url(#']").forEach(function (el) {
+          el.setAttribute("fill", el.getAttribute("fill").replace(")", "_c" + stageNum + ")"));
+        });
+        clone.querySelectorAll(".canvas-stage").forEach(function (g) {
+          const match = Number(g.getAttribute("data-canvas-stage")) === stageNum;
+          g.classList.toggle("active", match);
+        });
+        const winTitle = clone.querySelector("[id^='canvasWinTitle']");
+        const toolPill = clone.querySelector("[id^='canvasToolPill']");
+        if (winTitle) winTitle.textContent = labelText;
+        if (toolPill) toolPill.textContent = stageNum === 3 ? "Opus 5.5 최대 추론" : "Sonnet 5.5 + 하네스";
+        return clone;
+      }
+      document.getElementById("curtainBaseSlot").appendChild(buildCurtainSvg(5, "5단계 · Sonnet 5.5 + 하네스 (100점)"));
+      document.getElementById("curtainTopSlot").appendChild(buildCurtainSvg(3, "3단계 · Opus 5.5 최대 추론 (10점)"));
+
+      const curtainRange = document.getElementById("curtainRange");
+      const curtainTopSlot = document.getElementById("curtainTopSlot");
+      const curtainDivider = document.getElementById("curtainDivider");
+      const curtainPctLabel = document.getElementById("curtainPctLabel");
+      function updateCurtain(val) {
+        const pct = Math.max(5, Math.min(95, Number(val)));
+        curtainTopSlot.style.clipPath = "inset(0 " + (100 - pct) + "% 0 0)";
+        curtainDivider.style.left = pct + "%";
+        curtainPctLabel.textContent = "10점 " + pct + "% : 100점 " + (100 - pct) + "%";
+      }
+      curtainRange.addEventListener("input", function () { updateCurtain(curtainRange.value); });
+      updateCurtain(50);
+
+      function setViewMode(mode) {
+        viewMode = mode;
+        detailView.style.display = mode === "detail" ? "grid" : "none";
+        curtainView.classList.toggle("open", mode === "curtain");
+        compareView.classList.toggle("open", mode === "compare");
+        curtainToggleBtn.classList.toggle("active", mode === "curtain");
+        compareToggleBtn.classList.toggle("active", mode === "compare");
+      }
+
+      function renderStage(num) {
+        currentStage = Math.max(1, Math.min(5, num));
+        const d = stageData[currentStage];
+        if (!d) return;
+
+        studioShell.className = "studio-shell" + (d.shellClass ? " " + d.shellClass : "");
+
+        stageBtns.forEach(function (btn) {
+          btn.classList.toggle("active", Number(btn.getAttribute("data-stage")) === currentStage);
+        });
+        canvasStages.forEach(function (g) {
+          const isMatch = Number(g.getAttribute("data-canvas-stage")) === currentStage;
+          g.classList.remove("active");
+          if (isMatch) {
+            void g.getBoundingClientRect();
+            g.classList.add("active");
+          }
+        });
+
+        document.getElementById("canvasWinTitle").textContent = d.winTitle;
+        document.getElementById("canvasToolPill").textContent = d.toolPill;
+        document.getElementById("canvasCaptionRight").textContent = d.capRight;
+
+        const badgeEl = document.getElementById("telBadge");
+        badgeEl.textContent = d.badge;
+        badgeEl.className = "tel-badge" + (d.badgeClass ? " " + d.badgeClass : "");
+        document.getElementById("telModel").textContent = d.model;
+        document.getElementById("telTitle").textContent = d.title;
+        document.getElementById("telPrompt").textContent = d.prompt;
+
+        document.getElementById("mScoreVal").textContent = d.scoreVal;
+        const scoreBar = document.getElementById("mScoreBar");
+        scoreBar.style.width = d.scorePct + "%";
+        scoreBar.style.background = d.scoreColor;
+
+        document.getElementById("mTokenVal").textContent = d.tokenVal;
+        const tokenBar = document.getElementById("mTokenBar");
+        tokenBar.style.width = d.tokenPct + "%";
+        tokenBar.style.background = d.tokenColor;
+
+        document.getElementById("mTimeVal").textContent = d.timeVal;
+        const timeBar = document.getElementById("mTimeBar");
+        timeBar.style.width = d.timePct + "%";
+        timeBar.style.background = d.timeColor;
+
+        const verdictEl = document.getElementById("telVerdict");
+        verdictEl.innerHTML = "<strong>" + d.verdict.slice(0, 3) + "</strong>" + d.verdict.slice(3);
+        verdictEl.style.borderLeftColor = d.scoreColor;
+
+        stageCounter.textContent = currentStage + " / 5 단계";
+        stagePrev.disabled = currentStage === 1;
+        stageNext.disabled = currentStage === 5;
+      }
+
+      stageBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          setViewMode("detail");
+          renderStage(Number(btn.getAttribute("data-stage")));
+        });
+      });
+      stagePrev.addEventListener("click", function () {
+        setViewMode("detail");
+        renderStage(currentStage - 1);
+      });
+      stageNext.addEventListener("click", function () {
+        setViewMode("detail");
+        renderStage(currentStage + 1);
+      });
+      curtainToggleBtn.addEventListener("click", function () {
+        setViewMode(viewMode === "curtain" ? "detail" : "curtain");
+      });
+      compareToggleBtn.addEventListener("click", function () {
+        setViewMode(viewMode === "compare" ? "detail" : "compare");
+      });
+      document.querySelectorAll("[data-jump-stage]").forEach(function (card) {
+        card.addEventListener("click", function () {
+          setViewMode("detail");
+          renderStage(Number(card.getAttribute("data-jump-stage")));
+        });
+      });
+      renderStage(1);
+
+      // 8. 섹션 03 월간 ROI 계산기
+      const roiSlider = document.getElementById("roiSlider");
+      const roiFreqLabel = document.getElementById("roiFreqLabel");
+      const roiBadTime = document.getElementById("roiBadTime");
+      const roiGoodTime = document.getElementById("roiGoodTime");
+      const roiSaveVal = document.getElementById("roiSaveVal");
+      const roiSaveSub = document.getElementById("roiSaveSub");
+
+      function updateRoi() {
+        const n = Number(roiSlider.value);
+        const badHours = (n * 2.0);
+        const badTokens = (n * 5.0);
+        const goodHours = (0.5 + n * (4 / 60)); // 초기 하네스 세팅 30분 + 회당 4분
+        const goodTokens = (n * 0.8);
+        const savedHours = Math.max(0, badHours - goodHours);
+        const savedTokenPct = Math.round((1 - (goodTokens / badTokens)) * 100);
+
+        roiFreqLabel.textContent = "월 " + n + "회 반복 업무 기준";
+        roiBadTime.textContent = badHours.toFixed(1) + "시간 / 토큰 " + badTokens.toFixed(0) + "×";
+        roiGoodTime.textContent = goodHours.toFixed(1) + "시간 / 토큰 " + goodTokens.toFixed(1) + "×";
+        roiSaveVal.textContent = savedHours.toFixed(1) + "시간 · 토큰 " + savedTokenPct + "% 절감";
+        roiSaveSub.textContent = n <= 2
+          ? "1~2회성 업무는 순정 실행이 빠르다. 3회 이상부터 하네스가 압도한다."
+          : "품질은 10배(10→100점), 누적 토큰 비용은 약 1/6 수준";
+      }
+      roiSlider.addEventListener("input", updateRoi);
+      updateRoi();
+
+      // 9. Step-through + SVG 양방향 연동
+      document.querySelectorAll(".stepper").forEach(function (stepper) {
+        const key = stepper.getAttribute("data-stepper");
+        const tabs = Array.from(stepper.querySelectorAll(".step-tab"));
+        const panels = Array.from(stepper.querySelectorAll(".step-panel"));
+        const prevBtn = stepper.querySelector('[data-action="prev"]');
+        const nextBtn = stepper.querySelector('[data-action="next"]');
+        const counter = stepper.querySelector('[data-role="counter"]');
+        const svg = document.querySelector('svg[data-stepper-svg="' + key + '"]');
+        const svgNodes = svg ? Array.from(svg.querySelectorAll(".svg-node[data-step]")) : [];
+
+        let currentIndex = 0;
+        function renderStep(idx) {
+          currentIndex = Math.max(0, Math.min(tabs.length - 1, idx));
+          const activeStep = tabs[currentIndex].getAttribute("data-step");
+
+          tabs.forEach(function (t, i) { t.classList.toggle("active", i === currentIndex); });
+          panels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-step") === activeStep); });
+          if (counter) counter.textContent = (currentIndex + 1) + " / " + tabs.length;
+          if (prevBtn) prevBtn.disabled = currentIndex === 0;
+          if (nextBtn) nextBtn.disabled = currentIndex === tabs.length - 1;
+
+          svgNodes.forEach(function (node) {
+            const match = node.getAttribute("data-step") === activeStep;
+            node.classList.toggle("is-active", match);
+            node.classList.toggle("is-dimmed", !match);
+          });
+        }
+
+        tabs.forEach(function (tab, idx) { tab.addEventListener("click", function () { renderStep(idx); }); });
+        svgNodes.forEach(function (node) {
+          node.addEventListener("click", function () {
+            const stepVal = node.getAttribute("data-step");
+            const targetIdx = tabs.findIndex(function (t) { return t.getAttribute("data-step") === stepVal; });
+            if (targetIdx >= 0) renderStep(targetIdx);
+          });
+        });
+        if (prevBtn) prevBtn.addEventListener("click", function () { renderStep(currentIndex - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { renderStep(currentIndex + 1); });
+        if (tabs.length > 0) renderStep(0);
+      });
+
+      // 10. 용어 바텀시트
+      const termSheet = document.getElementById("termSheet");
+      const termTitle = document.getElementById("termSheetTitle");
+      const termDef = document.getElementById("termSheetDef");
+      const termClose = document.getElementById("termSheetClose");
+
+      function closeTermSheet() {
+        termSheet.classList.remove("open");
+        termSheet.setAttribute("aria-hidden", "true");
+      }
+      document.querySelectorAll(".term-btn").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          termTitle.textContent = btn.getAttribute("data-term") || btn.textContent;
+          termDef.textContent = btn.getAttribute("data-def") || "";
+          termSheet.classList.add("open");
+          termSheet.setAttribute("aria-hidden", "false");
+        });
+      });
+      termClose.addEventListener("click", closeTermSheet);
+      document.addEventListener("click", function (e) {
+        if (termSheet.classList.contains("open") && !termSheet.contains(e.target)) closeTermSheet();
+      });
+
+      // 11. 체크리스트 상태 저장 + 진행률 바
+      const checkboxes = Array.from(document.querySelectorAll('#actionChecklist input[type="checkbox"]'));
+      const statusEl = document.getElementById("checkStatus");
+      const progressFill = document.getElementById("checkProgressFill");
+      const storageKey = "ai_newsletter_checks_" + issueId;
+
+      function loadChecks() {
+        try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (e) { return {}; }
+      }
+      function saveChecks(state) {
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {}
+      }
+      function updateCheckUI() {
+        const doneCount = checkboxes.filter(function (cb) { return cb.checked; }).length;
+        const pct = checkboxes.length ? Math.round((doneCount / checkboxes.length) * 100) : 0;
+        checkboxes.forEach(function (cb) {
+          const item = cb.closest(".check-item");
+          if (item) item.classList.toggle("done", cb.checked);
+        });
+        if (progressFill) progressFill.style.width = pct + "%";
+        if (statusEl) {
+          const allDone = doneCount === checkboxes.length && checkboxes.length > 0;
+          statusEl.textContent = allDone ? "✓ 완료: " + doneCount + " / " + checkboxes.length + " (첫 하네스 준비 끝!)" : "완료: " + doneCount + " / " + checkboxes.length;
+          statusEl.classList.toggle("all-done", allDone);
+        }
+      }
+
+      const savedChecks = loadChecks();
+      checkboxes.forEach(function (cb) {
+        const id = cb.getAttribute("data-check-id");
+        if (id && savedChecks[id]) cb.checked = true;
+        cb.addEventListener("change", function () {
+          const state = loadChecks();
+          if (id) state[id] = cb.checked;
+          saveChecks(state);
+          updateCheckUI();
+        });
+      });
+      updateCheckUI();
+    })();
+  </script>
+</body>
+</html>
