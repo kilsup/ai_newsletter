@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[AI Eng #04] 실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로</title>
+  <title>[AI Eng #04] 개발자의 역할이 바뀌었다 — 이슈 코드 수정 → 스펙·검증 시스템 수정</title>
 
   <!-- 카카오톡 링크 공유 미리보기(Open Graph) 메타태그 -->
   <meta property="og:type" content="article" />
   <meta property="og:site_name" content="AI &amp; Engineering Research Brief" />
   <meta property="og:url" content="https://kilsup.github.io/ai_newsletter/issues/2026-12-06-issue-04-system-policy-architect.html" />
-  <meta property="og:title" content="[AI Eng #04] 실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로" />
-  <meta property="og:description" content="자동차 SW의 모든 일은 차량 테스트 이슈에서 시작한다. 구현 속도가 빨라질수록 병목은 코딩이 아니라 정책 충돌이다. 역할과 팀 대화를 전환하는 실전 프레임워크." />
+  <meta property="og:title" content="[AI Eng #04] 개발자의 역할이 바뀌었다 — 이슈 코드 수정 → 스펙·검증 시스템 수정" />
+  <meta property="og:description" content="이슈를 분석해 코드를 고치는 일에서, 왜 문제가 생기도록 개발 시스템이 짜여 있었는지 진단하고 시스템을 바꾸는 일로 전환하는 실전 프레임워크." />
   <meta property="og:image" content="https://kilsup.github.io/ai_newsletter/assets/og-issue-04.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -19,8 +19,8 @@
   <!-- 아카이브 자동 색인용 메타태그 (update_index.py 파싱) -->
   <meta name="newsletter-issue" content="04" />
   <meta name="newsletter-date" content="2026-12-06" />
-  <meta name="newsletter-title" content="실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로" />
-  <meta name="newsletter-summary" content="자동차 SW의 모든 일은 차량 테스트 이슈에서 시작한다. 구현 속도가 빨라질수록 병목은 코딩이 아니라 정책 충돌이다. 역할과 팀 대화를 전환하는 실전 프레임워크." />
+  <meta name="newsletter-title" content="개발자의 역할이 바뀌었다 — 이슈 코드 수정 → 스펙·검증 시스템 수정" />
+  <meta name="newsletter-summary" content="이슈를 분석해 코드를 고치는 일에서, 왜 문제가 생기도록 개발 시스템이 짜여 있었는지 진단하고 시스템을 바꾸는 일로 전환하는 실전 프레임워크." />
   <meta name="newsletter-tags" content="System Design,Policy Governance,Vehicle Test Issue,Agentic Engineering,Process Upgrade" />
   <meta name="newsletter-sources" content="0" />
 
@@ -1333,12 +1333,12 @@
         <span class="pill pill-hero-warn">ASD-STE100</span>
         <span>2026-12-06</span>
       </div>
-      <h1>실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로</h1>
+      <h1>개발자의 역할이 바뀌었다 — 이슈 코드 수정 → 스펙·검증 시스템 수정</h1>
       <p class="hero-lead">
-        자동차 SW 개발의 모든 일은 일반 코드 버그가 아니라 <strong>차량 테스트(실차 평가) 이슈</strong>에서 시작한다.
-        AI가 로그 분석과 코드 수정을 빠르게 처리할수록, 팀의 진짜 병목은 코딩 속도가 아니라
-        <button type="button" class="term-btn" data-term="정책 충돌 (Policy Conflict)" data-def="서로 다른 평가 환경이나 실차 이슈에서 도출된 규칙들이 목표·적용 범위·수명 차이로 모순된 결과를 유발하는 상태.">정책 충돌</button>로 이동한다.
-        개인의 역할과 팀의 대화 방식을 동시에 전환하는 실전 프레임을 정리한다.
+        자동차 SW 개발의 모든 일은 <strong>차량 테스트(실차 평가) 이슈</strong>에서 시작한다.
+        이제 개발자의 일은 이슈를 분석해 코드를 고치는 데서 끝나지 않는다.
+        왜 그 문제가 생기도록 개발 시스템이 짜여 있었는지 진단하고,
+        <button type="button" class="term-btn" data-term="정책 충돌 (Policy Conflict)" data-def="서로 다른 평가 환경이나 실차 이슈에서 도출된 규칙들이 목표·적용 범위·수명 차이로 모순된 결과를 유발하는 상태.">정책 충돌</button> 없이 재발을 막도록 시스템 자체를 바꾸는 일로 전환된다.
       </p>
 
       <!-- Hero 2축 라이브 전환 스위치 -->
