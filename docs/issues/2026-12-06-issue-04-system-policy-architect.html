@@ -1,0 +1,2702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI Eng #04] 실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로</title>
+
+  <!-- 카카오톡 링크 공유 미리보기(Open Graph) 메타태그 -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AI &amp; Engineering Research Brief" />
+  <meta property="og:url" content="https://kilsup.github.io/ai_newsletter/issues/2026-12-06-issue-04-system-policy-architect.html" />
+  <meta property="og:title" content="[AI Eng #04] 실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로" />
+  <meta property="og:description" content="자동차 SW의 모든 일은 차량 테스트 이슈에서 시작한다. 구현 속도가 빨라질수록 병목은 코딩이 아니라 정책 충돌이다. 역할과 팀 대화를 전환하는 실전 프레임워크." />
+  <meta property="og:image" content="https://kilsup.github.io/ai_newsletter/assets/og-issue-04.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- 아카이브 자동 색인용 메타태그 (update_index.py 파싱) -->
+  <meta name="newsletter-issue" content="04" />
+  <meta name="newsletter-date" content="2026-12-06" />
+  <meta name="newsletter-title" content="실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로" />
+  <meta name="newsletter-summary" content="자동차 SW의 모든 일은 차량 테스트 이슈에서 시작한다. 구현 속도가 빨라질수록 병목은 코딩이 아니라 정책 충돌이다. 역할과 팀 대화를 전환하는 실전 프레임워크." />
+  <meta name="newsletter-tags" content="System Design,Policy Governance,Vehicle Test Issue,Agentic Engineering,Process Upgrade" />
+  <meta name="newsletter-sources" content="0" />
+
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --surface-3: #e8eef7;
+      --border: #dde5f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --ok: #059669;
+      --ok-bright: #10b981;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-bright: #ef4444;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --code-bg: #0b1120;
+      --code-text: #e2e8f0;
+      --svg-bg: #f8fafc;
+      --svg-box: #ffffff;
+      --svg-border: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #64748b;
+      --hero-bg: linear-gradient(135deg, #091024 0%, #122146 52%, #13283d 100%);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #070d19;
+      --surface: #10192b;
+      --surface-2: #182438;
+      --surface-3: #203049;
+      --border: #26364f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+      --ok: #34d399;
+      --ok-bright: #10b981;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.36);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.36);
+      --danger: #f87171;
+      --danger-bright: #ef4444;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --danger-border: rgba(248, 113, 113, 0.38);
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --svg-bg: #0b1426;
+      --svg-box: #162238;
+      --svg-border: #334763;
+      --svg-text: #f8fafc;
+      --svg-muted: #94a3b8;
+      --hero-bg: linear-gradient(135deg, #050a16 0%, #0e1d3d 52%, #0c2330 100%);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(15.5px * var(--font-scale));
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 목적 있는 모션 키프레임 */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes dashFlowReverse {
+      to { stroke-dashoffset: 28; }
+    }
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    @keyframes pulseOk {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes shakeConflict {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sparkPulse {
+      0%, 100% { transform: scale(1); opacity: 0.95; }
+      50% { transform: scale(1.16); opacity: 0.55; }
+    }
+    @keyframes radarSweep {
+      0% { opacity: 0.55; transform: scale(0.92); }
+      50% { opacity: 0.9; transform: scale(1.03); }
+      100% { opacity: 0.55; transform: scale(0.92); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* 상단 읽기 진행률 바 */
+    .progress-track { position: fixed; top: 0; left: 0; width: 100%; height: 3.5px; z-index: 120; background: transparent; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444 0%, #3b82f6 52%, #10b981 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* 스티키 툴바 */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+
+    .container { max-width: 840px; margin: 0 auto; padding: 24px 16px 96px; }
+
+    /* ========== HERO: 고대비 다크 + 2축 라이브 전환 스위치 ========== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 20px 48px rgba(9, 16, 36, 0.28);
+      margin-bottom: 24px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      top: -80px;
+      right: -70px;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.30) 0%, rgba(16, 185, 129, 0.12) 48%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+    .pill-hero-accent { background: rgba(59, 130, 246, 0.26); color: #93c5fd; border: 1px solid rgba(96, 165, 250, 0.45); }
+    .pill-hero-ok { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.42); }
+    .pill-hero-warn { background: rgba(245, 158, 11, 0.22); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.42); }
+
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(23px, 5vw, 31px);
+      line-height: 1.28;
+      letter-spacing: -0.025em;
+      color: #ffffff;
+    }
+    .hero-lead {
+      margin: 0 0 20px;
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.68;
+    }
+    .hero .term-btn {
+      color: #93c5fd;
+      border-bottom-color: rgba(147, 197, 253, 0.6);
+    }
+
+    /* Hero 2축 전환 스위치 */
+    .hero-switch-wrap {
+      background: rgba(15, 23, 42, 0.62);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .hero-switch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .hero-switch-caption {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+    .mode-toggle {
+      display: inline-flex;
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      min-height: 36px;
+      transition: all 0.2s ease;
+    }
+    .mode-btn.active-before {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(239, 68, 68, 0.35);
+    }
+    .mode-btn.active-after {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+    }
+
+    .hero-axis-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .hero-axis-card {
+      border-radius: 13px;
+      padding: 14px 15px;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(30, 41, 59, 0.56);
+      transition: border-color 0.25s ease, background 0.25s ease, transform 0.2s ease;
+      animation: fadeSlideUp 0.26s ease;
+    }
+    .hero-axis-card.is-before {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(127, 29, 29, 0.24);
+    }
+    .hero-axis-card.is-after {
+      border-color: rgba(52, 211, 153, 0.48);
+      background: rgba(6, 78, 59, 0.28);
+    }
+    .axis-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .is-before .axis-tag { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+    .is-after .axis-tag { background: rgba(16, 185, 129, 0.25); color: #6ee7b7; }
+    .axis-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      margin: 0 0 4px;
+    }
+    .axis-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.55;
+    }
+
+    /* 공통 섹션 카드 */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+    .sec-title {
+      margin: 0;
+      font-size: clamp(18px, 3.6vw, 21px);
+      line-height: 1.32;
+      letter-spacing: -0.02em;
+    }
+    .sec-intro {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 14.8px;
+    }
+
+    /* 용어 툴팁 버튼 */
+    .term-btn {
+      display: inline;
+      padding: 0 2px;
+      margin: 0;
+      border: none;
+      border-bottom: 1.5px dashed var(--accent);
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .term-btn:hover { background: var(--accent-soft); border-radius: 4px; }
+
+    /* ========== SECTION 01: 실차 두더지 잡기 회귀 시뮬레이터 ========== */
+    .sim-panel {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .sim-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .sim-title-group { display: flex; flex-direction: column; gap: 2px; }
+    .sim-kicker {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--danger);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .sim-kicker.is-solved { color: var(--ok); }
+    .sim-heading { font-size: 15.5px; font-weight: 800; margin: 0; }
+    .sim-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .metric-chip {
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .metric-chip.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .metric-chip.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .course-card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .course-card.state-fail {
+      border-color: var(--danger-bright);
+      background: var(--danger-soft);
+      animation: pulseDanger 2.2s infinite;
+    }
+    .course-card.state-shake {
+      animation: shakeConflict 0.42s ease, pulseDanger 2.2s infinite;
+    }
+    .course-card.state-pass {
+      border-color: var(--ok-bright);
+      background: var(--ok-soft);
+    }
+    .course-card.state-all-pass {
+      border-color: var(--ok-bright);
+      background: var(--ok-soft);
+      animation: pulseOk 2.4s infinite;
+    }
+    .course-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .course-name { font-weight: 800; font-size: 14.5px; }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .status-pill.fail { background: var(--danger); color: #ffffff; }
+    .status-pill.pass { background: var(--ok); color: #ffffff; }
+    .course-issue {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+      min-height: 40px;
+    }
+    .patch-btn {
+      width: 100%;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .patch-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+    .patch-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .sim-log {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 13px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      margin-bottom: 12px;
+      line-height: 1.55;
+      border-left: 4px solid var(--danger-bright);
+    }
+    .sim-log.is-ok { border-left-color: var(--ok-bright); }
+
+    .sim-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .btn-policy-solve {
+      flex: 1;
+      min-width: 220px;
+      min-height: 44px;
+      border: none;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb 0%, #059669 100%);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 10px 16px;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-policy-solve:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-reset {
+      min-height: 44px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 11px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-reset:hover { color: var(--text); border-color: var(--text); }
+
+    /* 병목 3카드 */
+    .pain-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .pain-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--danger);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .pain-card h3 { margin: 0 0 6px; font-size: 14.5px; line-height: 1.35; }
+    .pain-card p { margin: 0; font-size: 13.3px; color: var(--muted); line-height: 1.55; }
+
+    /* ========== SECTION 02: Before -> After SVG + Step-through + 말풍선 ========== */
+    .svg-frame {
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .svg-frame svg { width: 100%; height: auto; display: block; }
+    .svg-caption {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+    .svg-node { cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease; }
+    .svg-node.is-dimmed { opacity: 0.42; }
+    .svg-node.is-active rect { stroke-width: 2.8 !important; filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.35)); }
+    .flow-dash-danger { stroke-dasharray: 7 7; animation: dashFlow 1.2s linear infinite; }
+    .flow-dash-ok { stroke-dasharray: 8 6; animation: dashFlow 1.1s linear infinite; }
+
+    .stepper {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .step-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .step-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 6px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+      transition: all 0.15s ease;
+    }
+    .step-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+    .step-panel { display: none; animation: fadeSlideUp 0.24s ease; }
+    .step-panel.active { display: block; }
+
+    .dual-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .speech-card {
+      border-radius: 13px;
+      padding: 13px 14px;
+      border: 1px solid var(--border);
+    }
+    .speech-card.before { background: var(--danger-soft); border-color: var(--danger-border); }
+    .speech-card.after { background: var(--ok-soft); border-color: var(--ok-border); }
+    .speech-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 7px;
+    }
+    .before .speech-badge { background: var(--danger); color: #ffffff; }
+    .after .speech-badge { background: var(--ok); color: #ffffff; }
+    .speech-quote {
+      margin: 0 0 6px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .speech-note { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    .step-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .step-nav-btn {
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .step-counter { font-size: 13px; font-weight: 800; color: var(--muted); }
+
+    .callout-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 13px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      border-left: 4px solid var(--accent);
+      font-size: 14px;
+    }
+    .callout-box strong { color: var(--accent); }
+
+    /* ========== SECTION 03: 정책 충돌 3유형 인터랙티브 랩 + 비교표 ========== */
+    .lab-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .lab-tab {
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 46px;
+      transition: all 0.15s ease;
+    }
+    .lab-tab.active {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14);
+    }
+    .lab-stage {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .lab-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .lab-head h3 { margin: 0; font-size: 16px; }
+    .resolve-toggle {
+      min-height: 40px;
+      border-radius: 999px;
+      border: 1.5px solid var(--danger-border);
+      background: var(--danger-soft);
+      color: var(--danger);
+      padding: 7px 15px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .resolve-toggle.is-resolved {
+      border-color: var(--ok-border);
+      background: var(--ok);
+      color: #ffffff;
+    }
+    .lab-panel { display: none; animation: fadeSlideUp 0.22s ease; }
+    .lab-panel.active { display: block; }
+    .lab-explain {
+      margin: 10px 0 0;
+      font-size: 13.8px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 14px;
+    }
+
+    /* 비교 테이블 */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 580px;
+      font-size: 13.6px;
+    }
+    th, td {
+      padding: 12px 13px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    th.col-before { color: var(--danger); }
+    th.col-after { color: var(--ok); }
+    tr:last-child td { border-bottom: none; }
+    .td-label { font-weight: 800; white-space: nowrap; background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+
+    /* ========== SECTION 04: 실행 플레이북 (라이브 빌더 + 탭 + 복사) ========== */
+    .pb-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pb-tab {
+      flex: 1;
+      min-width: 150px;
+      min-height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 8px 12px;
+    }
+    .pb-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .pb-panel { display: none; animation: fadeSlideUp 0.22s ease; }
+    .pb-panel.active { display: block; }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      min-height: 36px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .preset-btn:hover { background: var(--accent); color: #ffffff; }
+
+    .builder-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group.full { grid-column: 1 / -1; }
+    .field-label { font-size: 12px; font-weight: 800; color: var(--muted); }
+    .field-input, .field-select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+    }
+    .field-input:focus, .field-select:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+
+    .code-block {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 13px;
+      padding: 42px 15px 15px;
+      overflow-x: auto;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .code-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: rgba(30, 41, 59, 0.72);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 13px 13px 0 0;
+    }
+    .code-lang { font-size: 11.5px; font-weight: 800; color: #94a3b8; letter-spacing: 0.04em; }
+    .copy-code-btn {
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      background: rgba(37, 99, 235, 0.25);
+      color: #dbeafe;
+      border-radius: 7px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 28px;
+    }
+    .copy-code-btn.copied { background: #059669; border-color: #34d399; color: #ffffff; }
+    .code-block pre {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* 회의 질문 3카드 */
+    .q-stack { display: grid; gap: 10px; }
+    .q-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 13px;
+      padding: 14px 15px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.12s ease;
+    }
+    .q-card:hover { transform: translateY(-1px); border-color: var(--accent); }
+    .q-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .q-text { font-weight: 800; font-size: 14.5px; margin: 0; line-height: 1.45; }
+    .q-toggle-tag { font-size: 11.5px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+    .q-detail {
+      display: none;
+      margin-top: 9px;
+      padding-top: 9px;
+      border-top: 1px dashed var(--border);
+      font-size: 13.3px;
+      color: var(--muted);
+    }
+    .q-card.open .q-detail { display: block; animation: fadeSlideUp 0.2s ease; }
+
+    /* ========== SECTION 05: BEV World Map 3계층 스택 + V-SLAM + 리스크 ========== */
+    .bev-lab {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    .tier-list { display: grid; gap: 8px; }
+    .tier-btn {
+      text-align: left;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .tier-btn.active-t1 { border-color: var(--ok); background: var(--ok-soft); }
+    .tier-btn.active-t2 { border-color: var(--accent); background: var(--accent-soft); }
+    .tier-btn.active-t3 { border-color: var(--warn); background: var(--warn-soft); }
+    .tier-title { font-weight: 800; font-size: 13.5px; display: block; margin-bottom: 3px; }
+    .tier-desc { font-size: 12.6px; color: var(--muted); display: block; line-height: 1.48; }
+
+    /* V-SLAM 우선순위 게이트 바 */
+    .priority-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .priority-box h3 { margin: 0 0 10px; font-size: 15.5px; }
+    .prio-stack { display: grid; gap: 8px; }
+    .prio-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 13px;
+    }
+    .prio-badge {
+      font-size: 12px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    .p0 { background: var(--danger); color: #ffffff; }
+    .p1 { background: var(--accent); color: #ffffff; }
+    .p2 { background: var(--warn); color: #ffffff; }
+    .prio-text { font-size: 13.5px; line-height: 1.48; }
+
+    /* 리스크 & 완화책 아코디언 */
+    .risk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .risk-card {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .risk-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 900;
+      background: var(--warn);
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 6px;
+    }
+    .risk-card h4 { margin: 0 0 6px; font-size: 14.5px; }
+    .risk-card p { margin: 0 0 8px; font-size: 13.3px; color: var(--muted); }
+    .mitigation {
+      background: var(--surface);
+      border: 1px solid var(--ok-border);
+      border-left: 3px solid var(--ok);
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    /* ========== SECTION 06: 10분 체크리스트 + 용어 + 시리즈 ========== */
+    .check-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .check-status { font-size: 13px; font-weight: 800; color: var(--muted); }
+    .check-status.all-done { color: var(--ok); }
+    .check-progress {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .check-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #2563eb, #10b981);
+      transition: width 0.25s ease;
+    }
+    .checklist { display: grid; gap: 9px; margin-bottom: 20px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .check-item.done {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+    }
+    .check-item input {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--ok);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-text { font-size: 14px; line-height: 1.5; }
+    .check-item.done .check-text { text-decoration: line-through; color: var(--muted); }
+
+    /* 용어 사전 */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+    .glossary-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .glossary-term { font-weight: 800; font-size: 13.5px; color: var(--accent); margin-bottom: 4px; }
+    .glossary-def { font-size: 13px; color: var(--muted); line-height: 1.5; margin: 0; }
+
+    /* 시리즈 연결 & 토론 질문 */
+    .series-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .series-node {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .series-node.current {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15);
+    }
+    .series-num { font-size: 11px; font-weight: 900; color: var(--accent); }
+    .series-label { font-weight: 800; line-height: 1.35; }
+
+    .discuss-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .discuss-box h3 { margin: 0 0 8px; font-size: 14.5px; }
+    .discuss-box ul { margin: 0; padding-left: 18px; font-size: 13.6px; color: var(--muted); }
+    .discuss-box li { margin-bottom: 5px; }
+
+    /* 모바일 터치 용어 바텀시트 */
+    .term-sheet {
+      position: fixed;
+      left: 50%;
+      bottom: 16px;
+      transform: translate(-50%, 140%);
+      width: min(560px, calc(100% - 24px));
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.28);
+      z-index: 150;
+      transition: transform 0.22s ease;
+    }
+    .term-sheet.open { transform: translate(-50%, 0); }
+    .term-sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .term-sheet-title { font-weight: 900; font-size: 15px; color: var(--accent); }
+    .term-sheet-close {
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .term-sheet-def { margin: 0; font-size: 14px; color: var(--text); line-height: 1.58; }
+
+    /* 복사 토스트 */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translate(-50%, 120px);
+      background: #0f172a;
+      color: #ffffff;
+      border: 1px solid rgba(52, 211, 153, 0.5);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 160;
+      transition: transform 0.22s ease;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+    }
+    .toast.show { transform: translate(-50%, 0); }
+
+    /* P0 · P1 · P2 우선순위 설명 범례 & 3단 가이드 카드 */
+    .prio-legend {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .prio-legend-title { font-weight: 800; color: var(--text); }
+    .prio-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .prio-chip.c-p0 { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-border); }
+    .prio-chip.c-p1 { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+    .prio-chip.c-p2 { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+
+    .prio-guide {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+    .prio-guide-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .prio-guide-head h3 { margin: 0; font-size: 15.5px; }
+    .prio-guide-sub { font-size: 12.8px; color: var(--muted); }
+    .prio-guide-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .prio-guide-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 13px;
+    }
+    .prio-guide-card.g-p0 { border-top-color: var(--danger); }
+    .prio-guide-card.g-p1 { border-top-color: var(--accent); }
+    .prio-guide-card.g-p2 { border-top-color: var(--warn); }
+    .prio-guide-card .pg-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      margin-bottom: 6px;
+    }
+    .prio-guide-card .pg-label { font-weight: 800; font-size: 13.5px; }
+    .prio-guide-card p { margin: 0; font-size: 12.8px; color: var(--muted); line-height: 1.5; }
+
+    footer {
+      text-align: center;
+      font-size: 12.8px;
+      color: var(--muted);
+      margin-top: 28px;
+    }
+
+    /* 반응형 조정 */
+    @media (max-width: 720px) {
+      .hero-axis-grid,
+      .course-grid,
+      .pain-grid,
+      .prio-guide-grid,
+      .dual-compare,
+      .builder-grid,
+      .bev-lab,
+      .risk-grid,
+      .glossary-grid {
+        grid-template-columns: 1fr;
+      }
+      .step-tabs,
+      .series-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .lab-tabs { grid-template-columns: 1fr; }
+      .section { padding: 20px 16px; }
+      .hero { padding: 22px 17px 20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+
+  <nav class="toolbar" aria-label="문서 도구">
+    <div class="toolbar-inner">
+      <a class="nav-back" href="../index.html">← 아카이브 목록</a>
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="fontDown" aria-label="글자 작게">A-</button>
+        <button type="button" class="tool-btn" id="fontUp" aria-label="글자 크게">A+</button>
+        <button type="button" class="tool-btn" id="themeToggle">다크 모드</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ========== HERO ========== -->
+    <header class="hero">
+      <div class="meta-row">
+        <span class="pill pill-hero-accent">ISSUE #04</span>
+        <span class="pill pill-hero-ok">현장 에디토리얼</span>
+        <span class="pill pill-hero-warn">ASD-STE100</span>
+        <span>2026-12-06</span>
+      </div>
+      <h1>실차 이슈를 고칠수록 다른 테스트에서 문제가 생기는 이유 — 코드 작성자에서 개발 시스템·정책 설계자로</h1>
+      <p class="hero-lead">
+        자동차 SW 개발의 모든 일은 일반 코드 버그가 아니라 <strong>차량 테스트(실차 평가) 이슈</strong>에서 시작한다.
+        AI가 로그 분석과 코드 수정을 빠르게 처리할수록, 팀의 진짜 병목은 코딩 속도가 아니라
+        <button type="button" class="term-btn" data-term="정책 충돌 (Policy Conflict)" data-def="서로 다른 평가 환경이나 실차 이슈에서 도출된 규칙들이 목표·적용 범위·수명 차이로 모순된 결과를 유발하는 상태.">정책 충돌</button>로 이동한다.
+        개인의 역할과 팀의 대화 방식을 동시에 전환하는 실전 프레임을 정리한다.
+      </p>
+
+      <!-- Hero 2축 라이브 전환 스위치 -->
+      <div class="hero-switch-wrap">
+        <div class="hero-switch-bar">
+          <span class="hero-switch-caption">스위치를 눌러 2가지 핵심 전환을 바로 비교하세요</span>
+          <div class="mode-toggle" role="tablist" aria-label="Before/After 모드 전환">
+            <button type="button" class="mode-btn active-before" id="heroBtnBefore" role="tab" aria-selected="true">BEFORE · 이슈 패치 중심</button>
+            <button type="button" class="mode-btn" id="heroBtnAfter" role="tab" aria-selected="false">AFTER · 시스템·정책 중심</button>
+          </div>
+        </div>
+        <div class="hero-axis-grid" id="heroAxisGrid">
+          <div class="hero-axis-card is-before">
+            <span class="axis-tag">축 1 · 개인의 역할</span>
+            <h2 class="axis-title">실차 이슈 패치 작성자</h2>
+            <p class="axis-desc">주행 로그를 열어 실패 구간을 찾고, 알고리즘 코드나 파라미터를 고쳐 해당 테스트만 통과시킨다.</p>
+          </div>
+          <div class="hero-axis-card is-before">
+            <span class="axis-tag">축 2 · 팀의 대화</span>
+            <h2 class="axis-title">개별 이슈 · 병목 중계</h2>
+            <p class="axis-desc">"이 로그 어느 프레임이 병목이죠? 이번 릴리즈에 어떤 보정 코드를 넣을까요?"를 반복한다.</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== SECTION 01: 현업 PAIN POINT + 실차 회귀 시뮬레이터 ========== -->
+    <section class="section" id="sec01">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="sec-title">오늘 실차 이슈를 잡았는데 왜 내일 다른 테스트에서 문제가 생기는가</h2>
+      </div>
+      <p class="sec-intro">
+        AI 도구 덕분에 주행 로그 파싱과 보정 코드 작성은 몇 분이면 끝난다.
+        그런데 개별 실차 이슈마다 파라미터와 예외 분기를 덧대면, <strong>한 테스트를 살리는 순간 다른 테스트에서 회귀 문제가 터지는</strong> 두더지 잡기에 갇힌다. 아래 4개 실차 테스트의 패치 버튼을 직접 눌러 현상을 체감해 보라.
+      </p>
+
+      <!-- 인터랙티브 실차 회귀 시뮬레이터 -->
+      <div class="sim-panel" id="regressionSim">
+        <div class="sim-top">
+          <div class="sim-title-group">
+            <span class="sim-kicker" id="simKicker">LIVE SIMULATION · 개별 패치의 함정</span>
+            <h3 class="sim-heading">실차 테스트 4개 시나리오 동시 통과 검증</h3>
+          </div>
+          <div class="sim-metrics">
+            <span class="metric-chip" id="simPatchCount">누적 패치: 0회</span>
+            <span class="metric-chip danger" id="simPassCount">동시 통과: 2 / 4 테스트</span>
+          </div>
+        </div>
+
+        <div class="course-grid" id="courseGrid">
+          <div class="course-card state-fail" data-course="night">
+            <div class="course-head">
+              <span class="course-name">1. B2 지하주차장 야간</span>
+              <span class="status-pill fail" data-badge>FAIL</span>
+            </div>
+            <p class="course-issue" data-msg>저조도 구간 특징점 부족으로 Relocalization 실패.</p>
+            <button type="button" class="patch-btn" data-patch="night">매칭 임계값 완화 패치 넣기</button>
+          </div>
+
+          <div class="course-card state-pass" data-course="pattern">
+            <div class="course-head">
+              <span class="course-name">2. 야외 반복 패턴 주차장</span>
+              <span class="status-pill pass" data-badge>PASS</span>
+            </div>
+            <p class="course-issue" data-msg>기하 검증 기준 유지 중. 오매칭 0건.</p>
+            <button type="button" class="patch-btn" data-patch="pattern">기하 검증 엄격화 패치 넣기</button>
+          </div>
+
+          <div class="course-card state-fail" data-course="crowded">
+            <div class="course-head">
+              <span class="course-name">3. 혼잡 대형마트 주차장</span>
+              <span class="status-pill fail" data-badge>FAIL</span>
+            </div>
+            <p class="course-issue" data-msg>이동 차량 잔상이 World Map 정적 레이어에 남음.</p>
+            <button type="button" class="patch-btn" data-patch="crowded">동적 객체 공격적 제거 패치 넣기</button>
+          </div>
+
+          <div class="course-card state-pass" data-course="pillar">
+            <div class="course-head">
+              <span class="course-name">4. 기둥 가림 협소 주차장</span>
+              <span class="status-pill pass" data-badge>PASS</span>
+            </div>
+            <p class="course-issue" data-msg>기존 정적 기둥·벽면 맵 유지로 위치 추정 안정.</p>
+            <button type="button" class="patch-btn" data-patch="pillar">맵 정적 구조물 보존 패치 넣기</button>
+          </div>
+        </div>
+
+        <div class="sim-log" id="simLog">
+          [실차 평가 대기] 위 테스트 중 FAIL 항목의 패치 버튼을 눌러보세요. 한 이슈를 개별 패치로 막을 때 반대편 테스트에서 어떤 회귀 문제가 발생하는지 확인할 수 있습니다.
+        </div>
+
+        <div class="sim-actions">
+          <button type="button" class="btn-policy-solve" id="btnPolicySolve">우선순위 정책(P0 &gt; P1 &gt; P2) + 조건 분리 적용하기 →</button>
+          <button type="button" class="btn-reset" id="btnSimReset">초기화</button>
+        </div>
+
+        <div class="prio-legend" aria-label="P0 P1 P2 우선순위 기준 요약">
+          <span class="prio-legend-title">P = Priority (숫자가 작을수록 우선):</span>
+          <span class="prio-chip c-p0">P0 절대 불변 · 안전/오동작 금지</span>
+          <span aria-hidden="true">&gt;</span>
+          <span class="prio-chip c-p1">P1 핵심 정확도 · 기본 인식/맵</span>
+          <span aria-hidden="true">&gt;</span>
+          <span class="prio-chip c-p2">P2 특수 환경 · 야간/악조건 보정</span>
+        </div>
+      </div>
+
+      <!-- 3대 병목 요약 카드 -->
+      <div class="pain-grid">
+        <article class="pain-card">
+          <h3>개별 패치의 연쇄 회귀</h3>
+          <p>저조도 이슈를 막으려고 넣은 완화 규칙이 다음 릴리즈에서 야외 반복 패턴 테스트의 오매칭을 일으킨다.</p>
+        </article>
+        <article class="pain-card">
+          <h3>AI 지침의 내부 모순</h3>
+          <p>각 연구원이 자기 실차 이슈 기준의 규칙과 스킬을 덧붙이면 AI 도구조차 모순된 코드를 생성한다.</p>
+        </article>
+        <article class="pain-card">
+          <h3>사건 중계에 갇힌 팀 회의</h3>
+          <p>회의 시간 대부분을 특정 로그의 병목 분석과 단발성 우회책 공유에 써 정책 정렬 시간이 사라진다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 02: BEFORE -> AFTER 전환 + SVG + STEP-THROUGH ========== -->
+    <section class="section" id="sec02">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="sec-title">역할과 팀 대화의 전환: 코드 작성에서 시스템·정책 설계로</h2>
+      </div>
+      <p class="sec-intro">
+        개인의 산출물은 '개별 수정 코드'에서
+        <button type="button" class="term-btn" data-term="개발 시스템 설계 (Development System Design)" data-def="실차 이슈마다 코드를 직접 고치는 대신, 사람과 AI가 일관된 기준 아래 분석·구현·회귀 검증을 수행하도록 규칙·검증 게이트·하네스를 구축하는 활동.">개발 시스템 설계</button>로 바뀐다.
+        팀의 대화는 '이슈·병목 중계'에서
+        <button type="button" class="term-btn" data-term="정책 거버넌스 (Policy Governance)" data-def="차량 테스트 이슈에서 도출된 알고리즘·맵·검증 규칙(Policy)의 우선순위·적용 범위·충돌 해소·폐기를 팀 단위로 관리하는 체계.">정책 거버넌스</button>로 이동한다.
+        아래 다이어그램의 단계를 클릭해 전환 흐름과 실제 회의 대화 차이를 확인하라.
+      </p>
+
+      <!-- Before -> After 양방향 인라인 SVG -->
+      <div class="svg-frame">
+        <svg viewBox="0 0 800 326" role="img" aria-label="Before 개별 이슈 패치 루프와 After 정책 기반 개발 시스템 파이프라인 비교" data-stepper-svg="transform">
+          <defs>
+            <marker id="arrDanger" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+            <marker id="arrOk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+
+          <!-- BEFORE 영역 -->
+          <rect x="12" y="12" width="776" height="132" rx="14" fill="var(--danger-soft)" stroke="var(--danger-border)" stroke-width="1.2" />
+          <text x="28" y="36" fill="var(--danger)" font-size="12.5" font-weight="800">BEFORE · 개별 실차 이슈 패치 루프 (다른 테스트 회귀 반복)</text>
+
+          <g class="svg-node" data-step="1">
+            <rect x="28" y="52" width="156" height="62" rx="10" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.5" />
+            <text x="106" y="79" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">실차 이슈 발생</text>
+            <text x="106" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">특정 테스트 실패</text>
+          </g>
+          <path d="M 184 83 L 222 83" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrDanger)" class="flow-dash-danger" />
+
+          <g class="svg-node" data-step="2">
+            <rect x="226" y="52" width="156" height="62" rx="10" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.5" />
+            <text x="304" y="79" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">로그 병목 분석</text>
+            <text x="304" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">개별 프레임 탐색</text>
+          </g>
+          <path d="M 382 83 L 420 83" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrDanger)" class="flow-dash-danger" />
+
+          <g class="svg-node" data-step="3">
+            <rect x="424" y="52" width="156" height="62" rx="10" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.5" />
+            <text x="502" y="79" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">코드·파라미터 패치</text>
+            <text x="502" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">예외 분기 추가</text>
+          </g>
+          <path d="M 580 83 L 618 83" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrDanger)" class="flow-dash-danger" />
+
+          <g class="svg-node" data-step="4">
+            <rect x="622" y="52" width="150" height="62" rx="10" fill="var(--danger)" stroke="var(--danger)" stroke-width="1.5" />
+            <text x="697" y="79" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">다른 테스트 회귀</text>
+            <text x="697" y="98" text-anchor="middle" fill="#fee2e2" font-size="11.5">정책 충돌 재발 ↻</text>
+          </g>
+          <path d="M 697 114 L 697 132 L 106 132 L 106 118" fill="none" stroke="var(--danger)" stroke-width="1.8" marker-end="url(#arrDanger)" class="flow-dash-danger" />
+
+          <!-- AFTER 영역 -->
+          <rect x="12" y="160" width="776" height="154" rx="14" fill="var(--ok-soft)" stroke="var(--ok-border)" stroke-width="1.3" />
+          <text x="28" y="185" fill="var(--ok)" font-size="12.5" font-weight="800">AFTER · 정책 정렬 기반 개발 시스템 (충돌 사전 차단 + 자동 회귀 게이트)</text>
+
+          <g class="svg-node" data-step="1">
+            <rect x="28" y="204" width="156" height="72" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.8" />
+            <text x="106" y="232" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">1. 실차 Trigger</text>
+            <text x="106" y="252" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">누락 정책 발견 신호</text>
+          </g>
+          <path d="M 184 240 L 222 240" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arrOk)" class="flow-dash-ok" />
+
+          <g class="svg-node" data-step="2">
+            <rect x="226" y="204" width="156" height="72" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.8" />
+            <text x="304" y="232" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">2. 정책·충돌 대조</text>
+            <text x="304" y="252" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">Scope · 우선순위 검사</text>
+          </g>
+          <path d="M 382 240 L 420 240" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arrOk)" class="flow-dash-ok" />
+
+          <g class="svg-node" data-step="3">
+            <rect x="424" y="204" width="156" height="72" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.8" />
+            <text x="502" y="232" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">3. 시스템 규칙 갱신</text>
+            <text x="502" y="252" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">정책·AI 하네스 동기화</text>
+          </g>
+          <path d="M 580 240 L 618 240" stroke="var(--ok)" stroke-width="2.2" marker-end="url(#arrOk)" class="flow-dash-ok" />
+
+          <g class="svg-node" data-step="4">
+            <rect x="622" y="204" width="150" height="72" rx="10" fill="var(--ok)" stroke="var(--ok)" stroke-width="1.8" />
+            <text x="697" y="232" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">4. 자동 회귀 게이트</text>
+            <text x="697" y="252" text-anchor="middle" fill="#d1fae5" font-size="11.5">전체 테스트 통과 검증</text>
+          </g>
+
+          <text x="400" y="300" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="700">각 박스를 클릭하면 단계별 역할 변화와 팀 회의 대화 비교가 아래에 열립니다</text>
+        </svg>
+      </div>
+
+      <!-- 4단계 Step-through + 회의 말풍선 대비 -->
+      <div class="stepper" data-stepper="transform">
+        <div class="step-tabs" role="tablist">
+          <button type="button" class="step-tab active" data-step="1">STEP 1 · Trigger</button>
+          <button type="button" class="step-tab" data-step="2">STEP 2 · 충돌 대조</button>
+          <button type="button" class="step-tab" data-step="3">STEP 3 · 시스템 갱신</button>
+          <button type="button" class="step-tab" data-step="4">STEP 4 · 회귀 게이트</button>
+        </div>
+
+        <div class="step-panel active" data-step="1">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE 회의 대화</span>
+              <p class="speech-quote">"지하주차장 B2 야간 로그에서 재인식이 끊겼어요. 빨리 고쳐서 이번 주 릴리즈에 넣죠."</p>
+              <p class="speech-note">실차 이슈를 '코드 고치고 닫는 개별 사건'으로 취급한다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER 회의 대화</span>
+              <p class="speech-quote">"이 실차 이슈는 특수 예외인가요, 우리 저조도 정책의 빈틈을 드러낸 Trigger인가요?"</p>
+              <p class="speech-note">이슈 분석을 정책 누락 여부를 가르는 입력 신호로 쓴다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-panel" data-step="2">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE 회의 대화</span>
+              <p class="speech-quote">"특징점 매칭 함수가 병목입니다. 임계값을 0.30에서 0.24로 내리면 통과합니다."</p>
+              <p class="speech-note">해당 주행 로그의 국소 병목과 단일 해결책만 논의한다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER 회의 대화</span>
+              <p class="speech-quote">"임계값을 낮추면 야외 반복 패턴 오매칭 방어 정책과 충돌합니다. 우선순위와 Scope를 나눕시다."</p>
+              <p class="speech-note">코드 수정 전에 기존 테스트 시나리오 정책과의 충돌을 먼저 합의한다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-panel" data-step="3">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE 회의 대화</span>
+              <p class="speech-quote">"예외 조건문 하나 추가해 머지했습니다. 관련 내용은 제 개인 노트에 적어뒀습니다."</p>
+              <p class="speech-note">규칙이 코드 깊숙이 숨어 동료와 AI 에이전트가 맥락을 모른다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER 회의 대화</span>
+              <p class="speech-quote">"합의한 정책 카드를 팀 규칙과 AI 하네스에 반영했습니다. 다음 수정 때도 이 기준이 자동 적용됩니다."</p>
+              <p class="speech-note">개발자는 패치 1건이 아니라 재사용 가능한 개발 시스템을 갱신한다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-panel" data-step="4">
+          <div class="dual-compare">
+            <div class="speech-card before">
+              <span class="speech-badge">BEFORE 회의 대화</span>
+              <p class="speech-quote">"야간 로그 통과 확인했습니다." → 다음 주 실차 평가에서 야외 주차장 회귀 재발.</p>
+              <p class="speech-note">해당 이슈 로그만 통과 확인하고 릴리즈해 다른 테스트에서 문제가 생긴다.</p>
+            </div>
+            <div class="speech-card after">
+              <span class="speech-badge">AFTER 회의 대화</span>
+              <p class="speech-quote">"P0 불변식과 4대 대표 실차 로그 셋 회귀 게이트를 통과했습니다. 충돌 0건입니다."</p>
+              <p class="speech-note">정책 계층을 검증하는 자동 게이트가 모든 테스트의 안전을 보증한다.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-nav">
+          <button type="button" class="step-nav-btn" data-action="prev">← 이전 단계</button>
+          <span class="step-counter" data-role="counter">1 / 4</span>
+          <button type="button" class="step-nav-btn" data-action="next">다음 단계 →</button>
+        </div>
+      </div>
+
+      <div class="callout-box">
+        <strong>핵심 전환점:</strong> 실차 로그 분석이 사라지는 것은 아니다. 개별 차량 테스트 이슈는 이제 '코드 한 번 고치고 닫는 사건'이 아니라, <strong>'우리 시스템에 어떤 정책이 빠져 있거나 충돌하고 있는지'를 드러내는 신호(Trigger)</strong>로 위상이 바뀐다.
+      </div>
+    </section>
+
+    <!-- ========== SECTION 03: 정책 충돌 3유형 인터랙티브 랩 + 비교표 ========== -->
+    <section class="section" id="sec03">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="sec-title">무엇이 달라지는가: 실차 정책 충돌 3유형과 구조 비교</h2>
+      </div>
+      <p class="sec-intro">
+        실차 환경은 물리적 트레이드오프로 가득하다. 팀이 관리해야 할 정책 충돌은 세 가지 패턴으로 나타난다.
+        먼저 충돌 시 누가 이길지 가르는 <strong>우선순위 3단계(P0 · P1 · P2)</strong>를 잡고, 아래 3가지 충돌 랩에서 <strong>[충돌 해소 토글]</strong>을 직접 눌러보라.
+      </p>
+
+      <!-- P0 · P1 · P2 우선순위 3단계 개념 설명 박스 -->
+      <div class="prio-guide">
+        <div class="prio-guide-head">
+          <h3>먼저 짚는 기준: 정책 우선순위 (P0 · P1 · P2)란 무엇인가?</h3>
+          <span class="prio-guide-sub"><strong>P = Priority(우선순위)</strong> · 두 정책이 충돌하면 숫자가 작은 등급이 무조건 이긴다</span>
+        </div>
+        <div class="prio-guide-grid">
+          <div class="prio-guide-card g-p0">
+            <div class="pg-top">
+              <span class="prio-badge p0">P0</span>
+              <span class="pg-label">절대 불변식 (안전)</span>
+            </div>
+            <p>차량 안전과 치명 오동작 방어 기준이다. 어떤 성능 개선이나 실차 보정안도 P0를 깨뜨리면 즉시 기각한다.</p>
+          </div>
+          <div class="prio-guide-card g-p1">
+            <div class="pg-top">
+              <span class="prio-badge p1">P1</span>
+              <span class="pg-label">핵심 정확도 (기본 성능)</span>
+            </div>
+            <p>주력 인식·맵핑·위치 추정의 기본 품질 기준이다. 대표 실차 테스트 셋 회귀 검증으로 항상 방어한다.</p>
+          </div>
+          <div class="prio-guide-card g-p2">
+            <div class="pg-top">
+              <span class="prio-badge p2">P2</span>
+              <span class="pg-label">특수 환경 보정 (국소 완화)</span>
+            </div>
+            <p>야간·역광·특이 주차장 같은 국소 이슈 대응 규칙이다. P0·P1 기준을 해치지 않는 범위 안에서만 동작한다.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 인터랙티브 충돌 3유형 랩 -->
+      <div class="lab-tabs" role="tablist">
+        <button type="button" class="lab-tab active" data-lab="goal">1. 목표 충돌 (Goal)</button>
+        <button type="button" class="lab-tab" data-lab="scope">2. 범위 중복 (Scope)</button>
+        <button type="button" class="lab-tab" data-lab="stale">3. 수명 만료 (Stale)</button>
+      </div>
+
+      <div class="lab-stage">
+        <!-- 랩 1: 목표 충돌 -->
+        <div class="lab-panel active" data-lab="goal">
+          <div class="lab-head">
+            <h3>성능·안전 목표 충돌 (Goal Conflict)</h3>
+            <button type="button" class="resolve-toggle" data-resolve="goal">충돌 상태 · 눌러서 우선순위 적용</button>
+          </div>
+          <div class="svg-frame" style="margin-bottom:0;">
+            <svg viewBox="0 0 760 185" role="img" aria-label="목표 충돌과 우선순위 해소 다이어그램">
+              <rect x="24" y="42" width="230" height="96" rx="12" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="2" />
+              <text x="139" y="76" text-anchor="middle" fill="var(--svg-text)" font-size="13.5" font-weight="800">정책 A · 저조도 인식 확대</text>
+              <text x="139" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="12">특징점 매칭 임계값 완화</text>
+              <text x="139" y="118" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="800">성공률 ↑ 지향</text>
+
+              <rect x="506" y="42" width="230" height="96" rx="12" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="2" />
+              <text x="621" y="76" text-anchor="middle" fill="var(--svg-text)" font-size="13.5" font-weight="800">정책 B · 반복 패턴 오매칭 0건</text>
+              <text x="621" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="12">기하 검증 기준 엄격 유지</text>
+              <text x="621" y="118" text-anchor="middle" fill="var(--danger)" font-size="11.5" font-weight="800">오동작 0건 지향</text>
+
+              <!-- 충돌 뷰 -->
+              <g id="goalConflictG">
+                <line x1="258" y1="90" x2="342" y2="90" stroke="var(--danger)" stroke-width="3" class="flow-dash-danger" />
+                <line x1="502" y1="90" x2="418" y2="90" stroke="var(--danger)" stroke-width="3" class="flow-dash-danger" />
+                <circle cx="380" cy="90" r="34" fill="var(--danger)" style="transform-origin:380px 90px; animation:sparkPulse 1.4s infinite;" />
+                <text x="380" y="86" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">충돌!</text>
+                <text x="380" y="103" text-anchor="middle" fill="#fee2e2" font-size="10.5">우선순위 없음</text>
+              </g>
+
+              <!-- 해소 뷰 -->
+              <g id="goalResolvedG" style="display:none;">
+                <rect x="282" y="28" width="196" height="126" rx="12" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2" />
+                <text x="380" y="54" text-anchor="middle" fill="var(--ok)" font-size="12.5" font-weight="900">우선순위 계층 고정</text>
+                <rect x="298" y="66" width="164" height="32" rx="7" fill="var(--danger)" />
+                <text x="380" y="87" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">P0 · 오매칭 상한선 불변</text>
+                <rect x="298" y="106" width="164" height="32" rx="7" fill="var(--accent)" />
+                <text x="380" y="127" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="800">P2 · P0 범위 내 저조도 완화</text>
+              </g>
+            </svg>
+          </div>
+          <p class="lab-explain" id="goalExplain"><strong>충돌 원인:</strong> 두 실차 이슈의 해결 방향이 정반대인데 우선순위가 없어, 나중 패치가 앞선 방어 로직을 덮어쓴다.</p>
+        </div>
+
+        <!-- 랩 2: 범위 중복 -->
+        <div class="lab-panel" data-lab="scope">
+          <div class="lab-head">
+            <h3>주행 조건 범위 중복 (Scope Overlap)</h3>
+            <button type="button" class="resolve-toggle" data-resolve="scope">충돌 상태 · 눌러서 경계 분리</button>
+          </div>
+          <div class="svg-frame" style="margin-bottom:0;">
+            <svg viewBox="0 0 760 185" role="img" aria-label="범위 중복과 경계 조건 분리 다이어그램">
+              <g id="scopeConflictG">
+                <rect x="64" y="34" width="356" height="114" rx="16" fill="rgba(37, 99, 235, 0.16)" stroke="var(--accent)" stroke-width="2" />
+                <text x="175" y="76" text-anchor="middle" fill="var(--svg-text)" font-size="13.5" font-weight="800">저속 주차 모드 정책</text>
+                <text x="175" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="12">정적 구조물 보수적 유지</text>
+
+                <rect x="340" y="34" width="356" height="114" rx="16" fill="rgba(217, 119, 6, 0.16)" stroke="var(--warn)" stroke-width="2" />
+                <text x="585" y="76" text-anchor="middle" fill="var(--svg-text)" font-size="13.5" font-weight="800">일반 진입 주행 정책</text>
+                <text x="585" y="98" text-anchor="middle" fill="var(--svg-muted)" font-size="12">동적 객체 즉시 제거</text>
+
+                <rect x="340" y="34" width="80" height="114" rx="8" fill="rgba(220, 38, 38, 0.34)" stroke="var(--danger)" stroke-width="2.2" stroke-dasharray="5 4" />
+                <text x="380" y="84" text-anchor="middle" fill="var(--danger)" font-size="12.5" font-weight="900">중복!</text>
+                <text x="380" y="104" text-anchor="middle" fill="var(--svg-text)" font-size="11">경계 모호</text>
+              </g>
+
+              <g id="scopeResolvedG" style="display:none;">
+                <rect x="46" y="34" width="290" height="114" rx="14" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2" />
+                <text x="191" y="74" text-anchor="middle" fill="var(--svg-text)" font-size="13.5" font-weight="800">저속 주차 Scope</text>
+                <text x="191" y="96" text-anchor="middle" fill="var(--ok)" font-size="12" font-weight="800">차속 &lt; 10 km/h · 주차 구역 내</text>
+                <text x="191" y="118" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">정적 구조물 보호 우선</text>
+
+                <line x1="380" y1="22" x2="380" y2="162" stroke="var(--ok)" stroke-width="2.5" stroke-dasharray="6 4" />
+                <rect x="346" y="74" width="68" height="32" rx="16" fill="var(--ok)" />
+                <text x="380" y="94" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="900">명확 경계</text>
+
+                <rect x="424" y="34" width="290" height="114" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2" />
+                <text x="569" y="74" text-anchor="middle" fill="var(--svg-text)" font-size="13.5" font-weight="800">일반 진입 Scope</text>
+                <text x="569" y="96" text-anchor="middle" fill="var(--accent)" font-size="12" font-weight="800">차속 ≥ 10 km/h · 주행 통로</text>
+                <text x="569" y="118" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">동적 객체 즉시 필터링</text>
+              </g>
+            </svg>
+          </div>
+          <p class="lab-explain" id="scopeExplain"><strong>충돌 원인:</strong> 차속·주행 모드 경계 조건이 비어 있어, 진입과 주차가 교차하는 구간에서 두 규칙이 동시에 발동한다.</p>
+        </div>
+
+        <!-- 랩 3: 수명 만료 -->
+        <div class="lab-panel" data-lab="stale">
+          <div class="lab-head">
+            <h3>수명 만료 정책 잔존 (Stale Policy)</h3>
+            <button type="button" class="resolve-toggle" data-resolve="stale">충돌 상태 · 눌러서 Expiry 폐기</button>
+          </div>
+          <div class="svg-frame" style="margin-bottom:0;">
+            <svg viewBox="0 0 760 185" role="img" aria-label="수명 만료 정책 잔존과 폐기 해소 다이어그램">
+              <rect x="26" y="54" width="176" height="74" rx="11" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="2" />
+              <text x="114" y="86" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">차기 BEV 입력</text>
+              <text x="114" y="106" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">주차공간·객체·Freespace</text>
+
+              <rect x="556" y="54" width="178" height="74" rx="11" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="2" />
+              <text x="645" y="86" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">World Map 정밀 갱신</text>
+              <text x="645" y="106" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">장기 일관성 확보</text>
+
+              <g id="staleConflictG">
+                <line x1="202" y1="91" x2="274" y2="91" stroke="var(--danger)" stroke-width="3" class="flow-dash-danger" />
+                <rect x="278" y="38" width="204" height="106" rx="12" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="2.2" />
+                <text x="380" y="68" text-anchor="middle" fill="var(--danger)" font-size="12.5" font-weight="900">잔존 구형 정책 (만료)</text>
+                <text x="380" y="92" text-anchor="middle" fill="var(--svg-text)" font-size="12">구형 Keypoint 연산 한계용</text>
+                <text x="380" y="112" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">데이터 강제 축소 규칙</text>
+                <line x1="482" y1="91" x2="554" y2="91" stroke="var(--danger)" stroke-width="2" stroke-dasharray="4 6" />
+              </g>
+
+              <g id="staleResolvedG" style="display:none;">
+                <line x1="202" y1="91" x2="550" y2="91" stroke="var(--ok)" stroke-width="3.5" class="flow-dash-ok" />
+                <rect x="292" y="58" width="176" height="66" rx="12" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="2" />
+                <text x="380" y="86" text-anchor="middle" fill="var(--ok)" font-size="13" font-weight="900">Expiry 조건으로 폐기</text>
+                <text x="380" y="106" text-anchor="middle" fill="var(--svg-text)" font-size="11.5">BEV 원본 정밀도 그대로 반영</text>
+              </g>
+            </svg>
+          </div>
+          <p class="lab-explain" id="staleExplain"><strong>충돌 원인:</strong> 구형 구조의 메모리·연산 한계 때문에 넣었던 임시 규칙이 아키텍처 전환 뒤에도 남아 차기 파이프라인 정밀도를 깎는다.</p>
+        </div>
+      </div>
+
+      <!-- 6항목 구조 비교 테이블 -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>비교 항목</th>
+              <th class="col-before">Before · 코드 작성 · 개별 이슈 중심</th>
+              <th class="col-after">After · 시스템 설계 · 정책 중심</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="td-label">실차 이슈의 의미</td>
+              <td>개별적으로 고치고 닫아야 할 사건</td>
+              <td>정책 누락·충돌을 드러내는 입력 신호(Trigger)</td>
+            </tr>
+            <tr>
+              <td class="td-label">핵심 산출물</td>
+              <td>알고리즘 보정 코드, 파라미터 튜닝 패치</td>
+              <td>정책 명세, 자동 회귀 파이프라인, AI 규칙·하네스</td>
+            </tr>
+            <tr>
+              <td class="td-label">팀 회의 첫 질문</td>
+              <td>"이 실차 로그 원인과 병목이 무엇인가?"</td>
+              <td>"이 해법이 기존 주행·맵 정책과 충돌하지 않는가?"</td>
+            </tr>
+            <tr>
+              <td class="td-label">변경 리뷰 초점</td>
+              <td>해당 이슈 로그 통과 여부, 세부 코드 구현</td>
+              <td>정책 범위(Scope) 준수, 우선순위 계층 위반 여부</td>
+            </tr>
+            <tr>
+              <td class="td-label">타 테스트 회귀 대응</td>
+              <td>문제가 난 테스트에 예외 조건문 추가</td>
+              <td>충돌한 두 정책의 경계 조건과 우선순위 재설계</td>
+            </tr>
+            <tr>
+              <td class="td-label">AI 에이전트 활용</td>
+              <td>"이 로그 실패 원인 찾고 코드 고쳐줘"</td>
+              <td>합의된 정책 문서와 회귀 게이트 안에서 구현·검증</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 04: 실행 플레이북 (라이브 빌더 + 프롬프트 + 회의 질문) ========== -->
+    <section class="section" id="sec04">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">내 업무에 바로 적용하는 플레이북 (Copy &amp; Apply)</h2>
+      </div>
+      <p class="sec-intro">
+        실차 이슈가 올라왔을 때 바로 코드부터 열지 않는다. 아래 세 가지 도구로 <strong>'실차 Trigger → 정책 점검 → 시스템 반영'</strong> 흐름을 오늘 업무에 즉시 붙인다.
+      </p>
+
+      <div class="pb-tabs" role="tablist">
+        <button type="button" class="pb-tab active" data-pb="builder">도구 1 · 라이브 Policy Card 빌더</button>
+        <button type="button" class="pb-tab" data-pb="prompt">도구 2 · AI 충돌 점검 프롬프트</button>
+        <button type="button" class="pb-tab" data-pb="meeting">도구 3 · 회의 전환 3문장</button>
+      </div>
+
+      <!-- 탭 1: 라이브 Policy Card 빌더 -->
+      <div class="pb-panel active" data-pb="builder">
+        <div class="preset-row">
+          <button type="button" class="preset-btn" data-preset="night">프리셋: 저조도 매칭 완화</button>
+          <button type="button" class="preset-btn" data-preset="bev">프리셋: BEV 동적 객체 필터링</button>
+          <button type="button" class="preset-btn" data-preset="ramp">프리셋: 경사로 맵 드리프트 방어</button>
+        </div>
+
+        <div class="builder-grid">
+          <div class="field-group">
+            <label class="field-label" for="pcId">정책 ID · 이름</label>
+            <input class="field-input" id="pcId" value="POL-VSLAM-012 저조도 지하주차장 매칭 완화" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pcPrio">우선순위 계층 (Priority)</label>
+            <select class="field-select" id="pcPrio">
+              <option value="P0 (차량 안전·치명 오동작 불변식)">P0 (차량 안전·치명 오동작 불변식)</option>
+              <option value="P1 (핵심 인식·맵 정확도)">P1 (핵심 인식·맵 정확도)</option>
+              <option value="P2 (특수 환경 최적화)" selected>P2 (특수 환경 최적화)</option>
+            </select>
+          </div>
+          <div class="field-group full">
+            <label class="field-label" for="pcScope">적용 범위 (Scope: 모듈·모드·환경 조건)</label>
+            <input class="field-input" id="pcScope" value="MPA/MRA Keypoint V-SLAM · 실내 지하주차장 · 조도 임계치 미만 &amp; 차속 10 km/h 미만" />
+          </div>
+          <div class="field-group full">
+            <label class="field-label" for="pcRule">정책 규칙 (Rule)</label>
+            <input class="field-input" id="pcRule" value="저조도 조건이 참이면 특징점 매칭 임계값을 1단계 완화한다. 단, 기하 검증 오매칭 상한선(P0)을 넘기면 즉시 기각한다." />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pcConflict">충돌 점검 (Conflict Check)</label>
+            <input class="field-input" id="pcConflict" value="POL-VSLAM-004(반복 패턴 오매칭 0건)와 트레이드오프 → P0/P1 우선 유지" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="pcExpiry">근거 실차 시나리오 &amp; 폐기 조건</label>
+            <input class="field-input" id="pcExpiry" value="근거: B2 야간 Relocalization 로그 / 폐기: BEV Semantic SLAM 전환 완료 시" />
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-bar">
+            <span class="code-lang">MARKDOWN · POLICY CARD (실시간 생성)</span>
+            <button type="button" class="copy-code-btn" data-copy-target="policyCardOutput">원클릭 복사</button>
+          </div>
+          <pre id="policyCardOutput"></pre>
+        </div>
+      </div>
+
+      <!-- 탭 2: AI 충돌 점검 프롬프트 -->
+      <div class="pb-panel" data-pb="prompt">
+        <div class="code-block">
+          <div class="code-bar">
+            <span class="code-lang">PROMPT · 실차 대응 전 AI 정책 충돌 리뷰어</span>
+            <button type="button" class="copy-code-btn" data-copy-target="conflictPromptCode">원클릭 복사</button>
+          </div>
+          <pre id="conflictPromptCode">아래는 우리 팀의 기존 주행·맵 정책 목록과, 이번 차량 테스트 이슈를 해결하기 위해 작성한 신규 정책 초안이다.
+코드를 수정하기 전에 다음 4가지를 점검해 표로 정리하라.
+
+1. 목표 충돌: 야간·역광·반복 패턴·경사로·동적 객체 등 기존 평가 조건 정책과 트레이드오프가 발생하는 항목
+2. 범위 중복: 차속·주행 모드·환경 경계에서 기존 정책과 동시에 발동할 위험이 있는 구간
+3. 우선순위 누락: 두 정책이 겹칠 때 어떤 정책이 우선해야 하는지 기준이 없는 지점
+4. 개선 제안: 충돌을 없애기 위한 Scope 분리안 또는 우선순위 조정안
+
+[기존 팀 정책 목록]
+(여기에 팀 정책 문서 / AI RULES 붙여넣기)
+
+[신규 실차 대응 정책 초안]
+(여기에 Policy Card 붙여넣기)</pre>
+        </div>
+      </div>
+
+      <!-- 탭 3: 회의 전환 3문장 -->
+      <div class="pb-panel" data-pb="meeting">
+        <div class="q-stack">
+          <div class="q-card open" data-qcard>
+            <div class="q-head">
+              <p class="q-text">1. "이 차량 테스트 이슈는 특수 환경의 1회성 예외인가, 팀 정책으로 올려야 할 조건인가?"</p>
+              <span class="q-toggle-tag">이유 보기 ▾</span>
+            </div>
+            <div class="q-detail">
+              <strong>막아주는 리스크:</strong> 1회성 특수 로그에 맞춘 임시 패치가 누적되어 정책 문서가 비대해지는 현상(Policy Bloat)과, 반대로 구조적 패턴을 단발 패치로 덮는 실수를 동시에 걸러낸다.
+            </div>
+          </div>
+
+          <div class="q-card" data-qcard>
+            <div class="q-head">
+              <p class="q-text">2. "이 보정안을 넣을 때, 야간·반복 패턴·혼잡 주차장 같은 기존 평가 정책 중 약해지는 것은 무엇인가?"</p>
+              <span class="q-toggle-tag">이유 보기 ▾</span>
+            </div>
+            <div class="q-detail">
+              <strong>막아주는 리스크:</strong> 현재 이슈 로그 통과만 보고 릴리즈했다가 다음 주 다른 테스트에서 회귀 문제가 터지는 두더지 잡기를 코드 작성 전에 차단한다.
+            </div>
+          </div>
+
+          <div class="q-card" data-qcard>
+            <div class="q-head">
+              <p class="q-text">3. "두 주행 조건 정책이 겹치는 경계 구간에서 어떤 정책을 우선할지 기준을 정했는가?"</p>
+              <span class="q-toggle-tag">이유 보기 ▾</span>
+            </div>
+            <div class="q-detail">
+              <strong>막아주는 리스크:</strong> 차속·주행 모드 전환 지점에서 두 모듈이 서로 다른 판단을 내리는 모호성을 제거하고, 사람과 AI가 같은 우선순위 계층을 따르게 만든다.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 05: 우리 팀 도메인 응용 + BEV 3계층 시각화 + 리스크 ========== -->
+    <section class="section" id="sec05">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2 class="sec-title">우리 팀 적용 시나리오 &amp; 도입 시 주의 사항</h2>
+      </div>
+      <p class="sec-intro">
+        기존 <strong>MPA/MRA Keypoint V-SLAM</strong> 유지·고도화와 차기 <strong>BEV Semantic SLAM &amp; World Map</strong> 구축에서 정책 계층을 먼저 세우면 실차 이슈 대응 구조가 달라진다.
+      </p>
+
+      <!-- BEV World Map 3계층 인터랙티브 시각화 -->
+      <div class="bev-lab">
+        <div class="svg-frame" style="margin-bottom:0; padding:10px;">
+          <svg viewBox="0 0 380 280" role="img" aria-label="BEV Semantic SLAM World Map 3계층 갱신 정책 Top-down 시각화">
+            <rect x="6" y="6" width="368" height="268" rx="14" fill="var(--code-bg)" stroke="var(--svg-border)" stroke-width="1.2" />
+            <text x="20" y="28" fill="#94a3b8" font-size="11" font-weight="800">BEV WORLD MAP · 정책 계층 뷰</text>
+
+            <!-- Tier 1: 불변 정적 구조 (외벽 + 기둥) -->
+            <g id="bevLayerT1" style="transition:opacity 0.25s ease;">
+              <rect x="24" y="42" width="332" height="214" rx="8" fill="none" stroke="#10b981" stroke-width="4" />
+              <rect x="92" y="102" width="22" height="22" rx="3" fill="#10b981" />
+              <rect x="266" y="102" width="22" height="22" rx="3" fill="#10b981" />
+              <rect x="92" y="188" width="22" height="22" rx="3" fill="#10b981" />
+              <rect x="266" y="188" width="22" height="22" rx="3" fill="#10b981" />
+              <text x="103" y="95" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="800">기둥(LOCK)</text>
+              <text x="277" y="95" text-anchor="middle" fill="#6ee7b7" font-size="9.5" font-weight="800">기둥(LOCK)</text>
+            </g>
+
+            <!-- Tier 2: 준정적 요소 (주차공간 + 장기 주차 차량) -->
+            <g id="bevLayerT2" style="transition:opacity 0.25s ease;">
+              <rect x="38" y="54" width="50" height="34" rx="4" fill="rgba(59, 130, 246, 0.22)" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="4 3" />
+              <rect x="128" y="54" width="50" height="34" rx="4" fill="rgba(59, 130, 246, 0.22)" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="4 3" />
+              <rect x="202" y="54" width="50" height="34" rx="4" fill="rgba(59, 130, 246, 0.22)" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="4 3" />
+              <rect x="292" y="54" width="50" height="34" rx="4" fill="rgba(59, 130, 246, 0.22)" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="4 3" />
+              <!-- 장기 주차 차량 -->
+              <rect x="135" y="60" width="36" height="22" rx="5" fill="#2563eb" stroke="#93c5fd" stroke-width="1.5" />
+              <text x="153" y="75" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800">주차차량</text>
+              <text x="63" y="75" text-anchor="middle" fill="#93c5fd" font-size="9">Slot</text>
+              <text x="227" y="75" text-anchor="middle" fill="#93c5fd" font-size="9">Slot</text>
+            </g>
+
+            <!-- Tier 3: 동적 객체 + Freespace -->
+            <g id="bevLayerT3" style="transition:opacity 0.25s ease;">
+              <rect x="36" y="132" width="308" height="48" rx="8" fill="rgba(251, 191, 36, 0.14)" stroke="#fbbf24" stroke-width="1.4" stroke-dasharray="6 4" />
+              <text x="66" y="146" fill="#fde68a" font-size="9.5" font-weight="800">Freespace (실시간)</text>
+              <!-- 이동 차량 -->
+              <rect x="242" y="142" width="44" height="24" rx="6" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5" />
+              <text x="264" y="158" text-anchor="middle" fill="#0f172a" font-size="9" font-weight="900">이동차량</text>
+              <path d="M 240 154 L 210 154" stroke="#fbbf24" stroke-width="2.2" class="flow-dash-ok" />
+              <!-- 보행자 -->
+              <circle cx="318" cy="156" r="8" fill="#ef4444" stroke="#fecaca" stroke-width="1.5" />
+              <text x="318" y="175" text-anchor="middle" fill="#fca5a5" font-size="8.5" font-weight="800">보행자(제외)</text>
+            </g>
+
+            <!-- 자차 (Ego Vehicle) -->
+            <g>
+              <rect x="166" y="206" width="48" height="32" rx="7" fill="#ffffff" stroke="#38bdf8" stroke-width="2.2" />
+              <text x="190" y="226" text-anchor="middle" fill="#0f172a" font-size="10" font-weight="900">EGO</text>
+              <circle cx="190" cy="222" r="28" fill="none" stroke="rgba(56, 189, 248, 0.45)" stroke-width="1.5" style="transform-origin:190px 222px; animation:radarSweep 2.4s infinite;" />
+            </g>
+          </svg>
+        </div>
+
+        <div>
+          <h3 style="margin:0 0 8px; font-size:15.5px;">BEV World Map 갱신 3계층 정책</h3>
+          <p style="margin:0 0 10px; font-size:13px; color:var(--muted);">각 계층을 눌러 좌측 BEV 맵에서 어떤 요소가 잠기고 필터링되는지 확인하세요.</p>
+          <div class="tier-list" id="bevTierList">
+            <button type="button" class="tier-btn active-t1" data-tier="t1">
+              <span class="tier-title">Tier 1 · 불변 정적 구조 (벽면·기둥)</span>
+              <span class="tier-desc">복수 프레임의 강한 근거 없이 절대 덮어쓰지 않는다. 위치 추정의 뼈대를 고정한다.</span>
+            </button>
+            <button type="button" class="tier-btn" data-tier="t2">
+              <span class="tier-title">Tier 2 · 준정적 요소 (주차공간·장기 주차 차량)</span>
+              <span class="tier-desc">단발 오인식으로 바꾸지 않고, 다회 주행 관측 합의 후 점진적으로 갱신한다.</span>
+            </button>
+            <button type="button" class="tier-btn" data-tier="t3">
+              <span class="tier-title">Tier 3 · 동적 객체·Freespace (이동 차량·보행자)</span>
+              <span class="tier-desc">주행 중 즉시 필터링해 영구 World Map 레이어에 잔상이 남지 않게 차단한다.</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MPA/MRA V-SLAM 우선순위 게이트 -->
+      <div class="priority-box">
+        <h3>MPA/MRA Keypoint V-SLAM · 환경 조건별 우선순위 게이트</h3>
+        <div class="prio-stack">
+          <div class="prio-row">
+            <span class="prio-badge p0">P0 불변식</span>
+            <span class="prio-text"><strong>오매칭으로 인한 잘못된 경로 추종 금지</strong> — 어떤 저조도 완화 패치도 이 상한선을 넘기면 자동 기각한다.</span>
+          </div>
+          <div class="prio-row">
+            <span class="prio-badge p1">P1 핵심 정확도</span>
+            <span class="prio-text"><strong>반복 패턴·경사로 기하 검증 유지</strong> — 대표 실차 평가 로그 셋 회귀 통과를 머지 필수 조건으로 둔다.</span>
+          </div>
+          <div class="prio-row">
+            <span class="prio-badge p2">P2 환경 최적화</span>
+            <span class="prio-text"><strong>지하주차장 저조도 매칭 완화</strong> — P0·P1 기준을 지키는 범위와 조도 Scope 안에서만 활성화한다.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 도입 주의 사항 (리스크 2종) -->
+      <div class="risk-grid">
+        <article class="risk-card">
+          <span class="risk-tag">리스크 1 · 과도한 정책화</span>
+          <h4>모든 1회성 예외를 정책으로 올리면 오히려 느려진다</h4>
+          <p>특수 환경에서 딱 한 번 발생한 실차 이슈까지 규칙 문서에 넣으면 정책이 비대해져 대응 속도가 떨어진다.</p>
+          <div class="mitigation">
+            <strong>완화책 (Rule of Two):</strong> <strong>2개 이상의 테스트에서 반복</strong>되거나 <strong>인식·맵·판단 등 모듈 경계를 넘는 이슈</strong>만 정책 카드로 승격한다.
+          </div>
+        </article>
+
+        <article class="risk-card">
+          <span class="risk-tag">리스크 2 · 현장 감각 상실</span>
+          <h4>로그를 안 보고 정책만 말하면 물리적 원인을 놓친다</h4>
+          <p>이슈 분석을 AI에만 넘기고 추상적인 정책 논의만 하면 실제 센서 노이즈, 조명 플리커, 차량 거동을 놓친다.</p>
+          <div class="mitigation">
+            <strong>완화책 (근거 로그 필수화):</strong> 정책을 신설·변경할 때 반드시 <strong>대표 실차 주행 로그 1건 이상</strong>과 <strong>회귀 평가 셋 통과 결과</strong>를 첨부한다.
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 06: 10분 실험 체크리스트 + 용어 + 시리즈 ========== -->
+    <section class="section" id="sec06">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2 class="sec-title">오늘 바로 해보는 10분 실험 &amp; 핵심 용어 사전</h2>
+      </div>
+
+      <div class="check-header">
+        <strong>이번 주 10분 실험 체크리스트</strong>
+        <span class="check-status" id="checkStatus">완료: 0 / 4</span>
+      </div>
+      <div class="check-progress" aria-hidden="true">
+        <div class="check-progress-fill" id="checkProgressFill"></div>
+      </div>
+
+      <div class="checklist" id="actionChecklist">
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c1" />
+          <span class="check-text"><strong>1단계 (3분):</strong> 최근 2주간 들어온 차량 테스트 이슈 3건을 골라 '단발 보정'과 '팀 정책 변경 대상'을 구분한다.</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c2" />
+          <span class="check-text"><strong>2단계 (3분):</strong> 내 모듈(또는 AI 지침)에 암묵적으로 숨어 있는 실차 대응 규칙 2개를 위 <code>Policy Card 빌더</code>로 정리한다.</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c3" />
+          <span class="check-text"><strong>3단계 (2분):</strong> <code>AI 충돌 점검 프롬프트</code>에 두 규칙을 넣어 주행 환경 경계나 우선순위가 모호한 지점을 검사한다.</span>
+        </label>
+        <label class="check-item">
+          <input type="checkbox" data-check-id="c4" />
+          <span class="check-text"><strong>4단계 (2분):</strong> 다음 실차 이슈 공유 회의에서 "이 보정안이 다른 테스트 정책과 충돌해 문제를 만들지 않는가?"를 첫 질문으로 꺼낸다.</span>
+        </label>
+      </div>
+
+      <!-- 핵심 용어 사전 -->
+      <h3 style="margin:0 0 10px; font-size:15.5px;">핵심 용어 사전 (ASD-STE100 단일 용어 기준)</h3>
+      <div class="glossary-grid">
+        <div class="glossary-item">
+          <div class="glossary-term">개발 시스템 설계 (Development System Design)</div>
+          <p class="glossary-def">실차 이슈마다 코드를 직접 고치는 대신, 사람과 AI가 일관된 기준 아래 분석·구현·회귀 검증을 수행하도록 규칙·검증 게이트·하네스를 구축하는 활동.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">정책 거버넌스 (Policy Governance)</div>
+          <p class="glossary-def">차량 테스트 이슈에서 도출된 알고리즘·맵·검증 규칙(Policy)의 우선순위·적용 범위·충돌 해소·폐기를 팀 단위로 관리하는 체계.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">정책 우선순위 (P0 · P1 · P2)</div>
+          <p class="glossary-def">P는 Priority(우선순위)의 약자다. 숫자가 작을수록 우선권이 높다. P0(안전 불변식) &gt; P1(핵심 정확도) &gt; P2(특수 환경 보정) 순으로 충돌 시 상위 등급이 이긴다.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">불변식 (Invariant)</div>
+          <p class="glossary-def">어떤 실차 보정안이나 기능 변경이 들어가도 차량 안전과 핵심 동작을 위해 절대 위반해서는 안 되는 최상위 제약 조건 (P0).</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">적용 범위 (Scope)</div>
+          <p class="glossary-def">특정 정책이 효력을 발휘하는 모듈, 주행 모드, 환경 조건(조도·차속·공간)의 명확한 경계.</p>
+        </div>
+        <div class="glossary-item">
+          <div class="glossary-term">정책 충돌 (Policy Conflict)</div>
+          <p class="glossary-def">서로 다른 평가 환경이나 실차 이슈에서 도출된 규칙들이 목표·적용 범위·수명 차이로 모순된 결과를 유발하는 상태.</p>
+        </div>
+      </div>
+
+      <!-- 시리즈 연결 (오리지널 에디토리얼 전용) -->
+      <h3 style="margin:0 0 10px; font-size:15.5px;">시리즈 연결: 개인 AI 활용에서 팀 정책 거버넌스로</h3>
+      <div class="series-strip">
+        <a class="series-node" href="2026-11-26-issue-01-comprehension-bottleneck.html">
+          <span class="series-num">ISSUE #01</span>
+          <span class="series-label">이해 병목 해소 · 포맷 스킬</span>
+        </a>
+        <a class="series-node" href="2026-11-30-issue-02-four-layer-verification-loop.html">
+          <span class="series-num">ISSUE #02</span>
+          <span class="series-label">4단계 검증 루프 설계</span>
+        </a>
+        <a class="series-node" href="2026-12-06-issue-03-harness-10x-multiplier.html">
+          <span class="series-num">ISSUE #03</span>
+          <span class="series-label">도구·스킬 하네스 10배 전환</span>
+        </a>
+        <div class="series-node current" aria-current="page">
+          <span class="series-num">ISSUE #04 · NOW</span>
+          <span class="series-label">개발 시스템·팀 정책 설계</span>
+        </div>
+      </div>
+
+      <div class="discuss-box">
+        <h3>팀 주간 회의에서 바로 꺼내볼 토론 질문</h3>
+        <ul>
+          <li>현재 우리 팀에서 가장 자주 서로 충돌하는 실차 테스트 조합(예: 야간 vs 반복 패턴, 동적 제거 vs 정적 유지)은 무엇인가?</li>
+          <li>실차 이슈 대응 시 절대 깨져서는 안 되는 우리 팀의 <code>P0 불변식</code> 3가지를 합의해 문서화할 수 있는가?</li>
+          <li>개별 주행 로그를 넘기는 패치 대신, AI 에이전트와 동료가 공유할 정책 카드 저장소를 어디에 둘 것인가?</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      AI &amp; Engineering Research Brief · Issue #04 (현장 에디토리얼) · 외부 의존성 0% 자체 완결형 HTML
+    </footer>
+  </main>
+
+  <!-- 용어 바텀시트 -->
+  <aside class="term-sheet" id="termSheet" aria-hidden="true" role="dialog" aria-label="용어 정의">
+    <div class="term-sheet-head">
+      <span class="term-sheet-title" id="termSheetTitle">용어</span>
+      <button type="button" class="term-sheet-close" id="termSheetClose" aria-label="닫기">✕</button>
+    </div>
+    <p class="term-sheet-def" id="termSheetDef"></p>
+  </aside>
+
+  <!-- 복사 완료 토스트 -->
+  <div class="toast" id="toast" role="status" aria-live="polite">클립보드에 복사했습니다.</div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const issueId = "04";
+
+      // 1. 읽기 진행률 바
+      const progressBar = document.getElementById("progressBar");
+      function updateProgress() {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. 다크 모드 & 글자 크기 조절
+      const themeBtn = document.getElementById("themeToggle");
+      if (localStorage.getItem("ai_newsletter_theme") === "dark") {
+        root.setAttribute("data-theme", "dark");
+        themeBtn.textContent = "라이트 모드";
+      }
+      themeBtn.addEventListener("click", function () {
+        const isDark = root.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          root.removeAttribute("data-theme");
+          localStorage.setItem("ai_newsletter_theme", "light");
+          themeBtn.textContent = "다크 모드";
+        } else {
+          root.setAttribute("data-theme", "dark");
+          localStorage.setItem("ai_newsletter_theme", "dark");
+          themeBtn.textContent = "라이트 모드";
+        }
+      });
+
+      let fontScale = 1;
+      document.getElementById("fontUp").addEventListener("click", function () {
+        fontScale = Math.min(1.22, Number((fontScale + 0.06).toFixed(2)));
+        root.style.setProperty("--font-scale", String(fontScale));
+      });
+      document.getElementById("fontDown").addEventListener("click", function () {
+        fontScale = Math.max(0.88, Number((fontScale - 0.06).toFixed(2)));
+        root.style.setProperty("--font-scale", String(fontScale));
+      });
+
+      // 3. Hero 2축 라이브 전환 스위치
+      const heroBtnBefore = document.getElementById("heroBtnBefore");
+      const heroBtnAfter = document.getElementById("heroBtnAfter");
+      const heroAxisGrid = document.getElementById("heroAxisGrid");
+
+      function renderHeroMode(mode) {
+        const isAfter = mode === "after";
+        heroBtnBefore.classList.toggle("active-before", !isAfter);
+        heroBtnAfter.classList.toggle("active-after", isAfter);
+        heroBtnBefore.setAttribute("aria-selected", String(!isAfter));
+        heroBtnAfter.setAttribute("aria-selected", String(isAfter));
+
+        if (!isAfter) {
+          heroAxisGrid.innerHTML =
+            '<div class="hero-axis-card is-before">' +
+              '<span class="axis-tag">축 1 · 개인의 역할 (BEFORE)</span>' +
+              '<h2 class="axis-title">실차 이슈 패치 작성자</h2>' +
+              '<p class="axis-desc">주행 로그를 열어 실패 구간을 찾고, 알고리즘 코드나 파라미터를 고쳐 해당 테스트만 통과시킨다.</p>' +
+            '</div>' +
+            '<div class="hero-axis-card is-before">' +
+              '<span class="axis-tag">축 2 · 팀의 대화 (BEFORE)</span>' +
+              '<h2 class="axis-title">개별 이슈 · 병목 중계</h2>' +
+              '<p class="axis-desc">"이 로그 어느 프레임이 병목이죠? 이번 릴리즈에 어떤 보정 코드를 넣을까요?"를 반복한다.</p>' +
+            '</div>';
+        } else {
+          heroAxisGrid.innerHTML =
+            '<div class="hero-axis-card is-after">' +
+              '<span class="axis-tag">축 1 · 개인의 역할 (AFTER)</span>' +
+              '<h2 class="axis-title">개발 시스템 · 정책 설계자</h2>' +
+              '<p class="axis-desc">실차 이슈가 들어오면 분석·정책 대조·자동 회귀 검증이 일관되게 도는 개발 체계를 설계한다.</p>' +
+            '</div>' +
+            '<div class="hero-axis-card is-after">' +
+              '<span class="axis-tag">축 2 · 팀의 대화 (AFTER)</span>' +
+              '<h2 class="axis-title">정책 정렬 · 충돌 거버넌스</h2>' +
+              '<p class="axis-desc">"이 기준을 팀 정책으로 올릴 때 다른 테스트 정책과 충돌하지 않는가? 우선순위는?"을 합의한다.</p>' +
+            '</div>';
+        }
+      }
+      heroBtnBefore.addEventListener("click", function () { renderHeroMode("before"); });
+      heroBtnAfter.addEventListener("click", function () { renderHeroMode("after"); });
+
+      // 4. 섹션 01 실차 두더지 잡기 회귀 시뮬레이터
+      const simState = {
+        night: false,
+        pattern: true,
+        crowded: false,
+        pillar: true,
+        patches: 0,
+        policyMode: false
+      };
+
+      const simMessages = {
+        night: {
+          pass: "임계값 완화로 야간 Relocalization 통과.",
+          fail: "저조도 구간 특징점 부족으로 Relocalization 실패."
+        },
+        pattern: {
+          pass: "기하 검증 기준 유지 중. 반복 패턴 오매칭 0건.",
+          fail: "[회귀!] 야간 임계값 완화 여파로 반복 패턴 오매칭 발생."
+        },
+        crowded: {
+          pass: "강한 필터링으로 이동 차량 잔상 제거 통과.",
+          fail: "이동 차량 잔상이 World Map 정적 레이어에 남음."
+        },
+        pillar: {
+          pass: "정적 기둥·벽면 맵 유지로 협소 구간 위치 추정 안정.",
+          fail: "[회귀!] 공격적 동적 필터로 가려진 정적 기둥까지 삭제됨."
+        }
+      };
+
+      const simLog = document.getElementById("simLog");
+      const simKicker = document.getElementById("simKicker");
+      const simPatchCount = document.getElementById("simPatchCount");
+      const simPassCount = document.getElementById("simPassCount");
+
+      function updateSimUI(shakenCourse, logText) {
+        const keys = ["night", "pattern", "crowded", "pillar"];
+        let passTotal = 0;
+
+        keys.forEach(function (k) {
+          const ok = simState[k];
+          if (ok) passTotal++;
+          const card = document.querySelector('.course-card[data-course="' + k + '"]');
+          const badge = card.querySelector("[data-badge]");
+          const msg = card.querySelector("[data-msg]");
+          const btn = card.querySelector(".patch-btn");
+
+          card.classList.remove("state-fail", "state-pass", "state-shake", "state-all-pass");
+          if (simState.policyMode) {
+            card.classList.add("state-all-pass");
+          } else if (ok) {
+            card.classList.add("state-pass");
+          } else {
+            card.classList.add("state-fail");
+            if (shakenCourse === k) {
+              void card.offsetWidth;
+              card.classList.add("state-shake");
+            }
+          }
+
+          badge.textContent = ok ? "PASS" : "FAIL";
+          badge.className = "status-pill " + (ok ? "pass" : "fail");
+          msg.textContent = simState.policyMode
+            ? "정책 계층(P0>P1>P2) + Scope 분리로 충돌 없이 안정 통과."
+            : simMessages[k][ok ? "pass" : "fail"];
+          btn.disabled = simState.policyMode || ok;
+        });
+
+        simPatchCount.textContent = "누적 패치: " + simState.patches + "회";
+        simPassCount.textContent = "동시 통과: " + passTotal + " / 4 테스트";
+        simPassCount.className = "metric-chip " + (passTotal === 4 ? "ok" : "danger");
+        simKicker.textContent = simState.policyMode
+          ? "POLICY GOVERNANCE · 4/4 전체 테스트 동시 안정화"
+          : "LIVE SIMULATION · 개별 패치의 함정";
+        simKicker.classList.toggle("is-solved", simState.policyMode);
+        simLog.classList.toggle("is-ok", simState.policyMode);
+        if (logText) simLog.textContent = logText;
+      }
+
+      document.querySelectorAll(".patch-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (simState.policyMode) return;
+          const target = btn.getAttribute("data-patch");
+          simState.patches += 1;
+
+          // 서로 트레이드오프 관계인 테스트 페어에서 개별 패치 시 반대 테스트가 회귀 실패
+          if (target === "night") {
+            simState.night = true;
+            simState.pattern = false;
+            updateSimUI("pattern", "[패치 #" + simState.patches + "] 야간 임계값 완화 적용 → B2 야간 PASS! 하지만 '야외 반복 패턴 주차장'에서 오매칭 회귀 FAIL 발생.");
+          } else if (target === "pattern") {
+            simState.pattern = true;
+            simState.night = false;
+            updateSimUI("night", "[패치 #" + simState.patches + "] 기하 검증 엄격화 적용 → 야외 반복 패턴 PASS! 하지만 'B2 지하주차장 야간'이 다시 FAIL로 회귀.");
+          } else if (target === "crowded") {
+            simState.crowded = true;
+            simState.pillar = false;
+            updateSimUI("pillar", "[패치 #" + simState.patches + "] 동적 객체 공격적 제거 적용 → 혼잡 마트 PASS! 하지만 '기둥 가림 협소 주차장' 정적 기둥 삭제 회귀 FAIL 발생.");
+          } else if (target === "pillar") {
+            simState.pillar = true;
+            simState.crowded = false;
+            updateSimUI("crowded", "[패치 #" + simState.patches + "] 정적 구조물 보존 강화 적용 → 협소 주차장 PASS! 하지만 '혼잡 대형마트' 이동 차량 잔상 회귀 FAIL 발생.");
+          }
+        });
+      });
+
+      document.getElementById("btnPolicySolve").addEventListener("click", function () {
+        simState.night = true;
+        simState.pattern = true;
+        simState.crowded = true;
+        simState.pillar = true;
+        simState.policyMode = true;
+        updateSimUI(null, "[정책 거버넌스 적용 완료] P0 오매칭 불변식 고정 + 조도/차속 Scope 분리 + BEV 3계층 맵 갱신 정책으로 4개 실차 테스트 동시 PASS.");
+      });
+
+      document.getElementById("btnSimReset").addEventListener("click", function () {
+        simState.night = false;
+        simState.pattern = true;
+        simState.crowded = false;
+        simState.pillar = true;
+        simState.patches = 0;
+        simState.policyMode = false;
+        updateSimUI(null, "[초기화 완료] 다시 FAIL 테스트의 개별 패치 버튼을 눌러 두더지 잡기 회귀 현상을 확인해 보세요.");
+      });
+      updateSimUI(null, null);
+
+      // 5. 섹션 02 Step-through + SVG 양방향 연동
+      document.querySelectorAll(".stepper").forEach(function (stepper) {
+        const key = stepper.getAttribute("data-stepper");
+        const tabs = Array.from(stepper.querySelectorAll(".step-tab"));
+        const panels = Array.from(stepper.querySelectorAll(".step-panel"));
+        const prevBtn = stepper.querySelector('[data-action="prev"]');
+        const nextBtn = stepper.querySelector('[data-action="next"]');
+        const counter = stepper.querySelector('[data-role="counter"]');
+        const svg = document.querySelector('svg[data-stepper-svg="' + key + '"]');
+        const svgNodes = svg ? Array.from(svg.querySelectorAll(".svg-node[data-step]")) : [];
+
+        let currentIndex = 0;
+        function renderStep(idx) {
+          currentIndex = Math.max(0, Math.min(tabs.length - 1, idx));
+          const activeStep = tabs[currentIndex].getAttribute("data-step");
+          tabs.forEach(function (t, i) { t.classList.toggle("active", i === currentIndex); });
+          panels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-step") === activeStep); });
+          if (counter) counter.textContent = (currentIndex + 1) + " / " + tabs.length;
+          if (prevBtn) prevBtn.disabled = currentIndex === 0;
+          if (nextBtn) nextBtn.disabled = currentIndex === tabs.length - 1;
+          svgNodes.forEach(function (node) {
+            const match = node.getAttribute("data-step") === activeStep;
+            node.classList.toggle("is-active", match);
+            node.classList.toggle("is-dimmed", !match);
+          });
+        }
+        tabs.forEach(function (tab, idx) { tab.addEventListener("click", function () { renderStep(idx); }); });
+        svgNodes.forEach(function (node) {
+          node.addEventListener("click", function () {
+            const stepVal = node.getAttribute("data-step");
+            const idx = tabs.findIndex(function (t) { return t.getAttribute("data-step") === stepVal; });
+            if (idx >= 0) renderStep(idx);
+          });
+        });
+        if (prevBtn) prevBtn.addEventListener("click", function () { renderStep(currentIndex - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { renderStep(currentIndex + 1); });
+        renderStep(0);
+      });
+
+      // 6. 섹션 03 정책 충돌 3유형 인터랙티브 랩
+      const labTabs = Array.from(document.querySelectorAll(".lab-tab"));
+      const labPanels = Array.from(document.querySelectorAll(".lab-panel"));
+      labTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const target = tab.getAttribute("data-lab");
+          labTabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
+          labPanels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-lab") === target); });
+        });
+      });
+
+      const resolveCopy = {
+        goal: {
+          conflictBtn: "충돌 상태 · 눌러서 우선순위 적용",
+          resolvedBtn: "✓ 우선순위 계층 적용됨 (다시 보기)",
+          conflictText: "<strong>충돌 원인:</strong> 두 실차 이슈의 해결 방향이 정반대인데 우선순위가 없어, 나중 패치가 앞선 방어 로직을 덮어쓴다.",
+          resolvedText: "<strong>해소 구조:</strong> P0(오매칭 상한선 불변)을 최상단에 고정하고, P2(저조도 완화)는 P0 범위 안에서만 동작하도록 계층화한다."
+        },
+        scope: {
+          conflictBtn: "충돌 상태 · 눌러서 경계 분리",
+          resolvedBtn: "✓ 차속·모드 Scope 분리됨 (다시 보기)",
+          conflictText: "<strong>충돌 원인:</strong> 차속·주행 모드 경계 조건이 비어 있어, 진입과 주차가 교차하는 구간에서 두 규칙이 동시에 발동한다.",
+          resolvedText: "<strong>해소 구조:</strong> 차속 10 km/h와 구역 상태를 명시적 경계 조건으로 분리해 두 정책이 겹치지 않게 차단한다."
+        },
+        stale: {
+          conflictBtn: "충돌 상태 · 눌러서 Expiry 폐기",
+          resolvedBtn: "✓ 만료 규칙 폐기 완료 (다시 보기)",
+          conflictText: "<strong>충돌 원인:</strong> 구형 구조의 메모리·연산 한계 때문에 넣었던 임시 규칙이 아키텍처 전환 뒤에도 남아 차기 파이프라인 정밀도를 깎는다.",
+          resolvedText: "<strong>해소 구조:</strong> 정책 카드에 폐기 조건(Expiry)을 함께 기록해 아키텍처 전환 시점에 구형 우회 규칙을 안전하게 제거한다."
+        }
+      };
+
+      document.querySelectorAll(".resolve-toggle").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const key = btn.getAttribute("data-resolve");
+          const resolved = !btn.classList.contains("is-resolved");
+          btn.classList.toggle("is-resolved", resolved);
+          btn.textContent = resolved ? resolveCopy[key].resolvedBtn : resolveCopy[key].conflictBtn;
+          document.getElementById(key + "ConflictG").style.display = resolved ? "none" : "";
+          document.getElementById(key + "ResolvedG").style.display = resolved ? "" : "none";
+          document.getElementById(key + "Explain").innerHTML = resolved ? resolveCopy[key].resolvedText : resolveCopy[key].conflictText;
+        });
+      });
+
+      // 7. 섹션 04 플레이북 탭 + 라이브 Policy Card 빌더 + 복사 토스트
+      const pbTabs = Array.from(document.querySelectorAll(".pb-tab"));
+      const pbPanels = Array.from(document.querySelectorAll(".pb-panel"));
+      pbTabs.forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          const target = tab.getAttribute("data-pb");
+          pbTabs.forEach(function (t) { t.classList.toggle("active", t === tab); });
+          pbPanels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-pb") === target); });
+        });
+      });
+
+      const pcInputs = {
+        id: document.getElementById("pcId"),
+        prio: document.getElementById("pcPrio"),
+        scope: document.getElementById("pcScope"),
+        rule: document.getElementById("pcRule"),
+        conflict: document.getElementById("pcConflict"),
+        expiry: document.getElementById("pcExpiry")
+      };
+      const policyCardOutput = document.getElementById("policyCardOutput");
+
+      function renderPolicyCard() {
+        policyCardOutput.textContent =
+          "### [" + (pcInputs.id.value || "POLICY-ID") + "]\n" +
+          "- **적용 범위 (Scope)**: " + (pcInputs.scope.value || "-") + "\n" +
+          "- **규칙 (Rule)**: " + (pcInputs.rule.value || "-") + "\n" +
+          "- **우선순위 (Priority)**: " + pcInputs.prio.value + "\n" +
+          "- **충돌 점검 (Conflict Check)**: " + (pcInputs.conflict.value || "-") + "\n" +
+          "- **근거 및 폐기 조건 (Trigger & Expiry)**: " + (pcInputs.expiry.value || "-");
+      }
+      Object.values(pcInputs).forEach(function (el) { el.addEventListener("input", renderPolicyCard); });
+
+      const presets = {
+        night: {
+          id: "POL-VSLAM-012 저조도 지하주차장 매칭 완화",
+          prio: "P2 (특수 환경 최적화)",
+          scope: "MPA/MRA Keypoint V-SLAM · 실내 지하주차장 · 조도 임계치 미만 & 차속 10 km/h 미만",
+          rule: "저조도 조건이 참이면 특징점 매칭 임계값을 1단계 완화한다. 단, 기하 검증 오매칭 상한선(P0)을 넘기면 즉시 기각한다.",
+          conflict: "POL-VSLAM-004(반복 패턴 오매칭 0건)와 트레이드오프 → P0/P1 우선 유지",
+          expiry: "근거: B2 야간 Relocalization 로그 / 폐기: BEV Semantic SLAM 전환 완료 시"
+        },
+        bev: {
+          id: "POL-WMAP-003 BEV 동적 객체 영구 맵 배제",
+          prio: "P0 (차량 안전·치명 오동작 불변식)",
+          scope: "BEV Semantic SLAM · World Map 갱신 파이프라인 · 전 주행 모드",
+          rule: "이동 차량·보행자(Tier 3)는 실시간 Freespace 판단에만 쓰고 영구 World Map 레이어에 기록하지 않는다.",
+          conflict: "POL-WMAP-001(정적 기둥 보존)과 경계 분리 → 다회 관측 합의 전 정적 레이어 수정 금지",
+          expiry: "근거: 혼잡 마트 주차장 잔상 실차 로그 / 폐기: 상시 불변식(폐기 없음)"
+        },
+        ramp: {
+          id: "POL-POSE-009 경사로 진입 시 맵 드리프트 제한",
+          prio: "P1 (핵심 인식·맵 정확도)",
+          scope: "지하주차장 경사로 진입·이탈 구간 · 피치각 임계치 초과 시",
+          rule: "경사로 구간에서는 지면 평면 가정 보정을 중지하고 3D 자세 그래프 제약을 우선 적용한다.",
+          conflict: "POL-POSE-002(평지 고속 정합 최적화)와 피치각 경계로 분리",
+          expiry: "근거: 경사로 연결 구간 드리프트 실차 로그 / 폐기: 통합 6-DoF 최적화 모델 전면 도입 시"
+        }
+      };
+
+      document.querySelectorAll(".preset-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const p = presets[btn.getAttribute("data-preset")];
+          if (!p) return;
+          pcInputs.id.value = p.id;
+          pcInputs.prio.value = p.prio;
+          pcInputs.scope.value = p.scope;
+          pcInputs.rule.value = p.rule;
+          pcInputs.conflict.value = p.conflict;
+          pcInputs.expiry.value = p.expiry;
+          renderPolicyCard();
+        });
+      });
+      renderPolicyCard();
+
+      // 회의 질문 아코디언
+      document.querySelectorAll("[data-qcard]").forEach(function (card) {
+        card.addEventListener("click", function () {
+          card.classList.toggle("open");
+        });
+      });
+
+      // 원클릭 복사 + 토스트
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2000);
+      }
+      document.querySelectorAll(".copy-code-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const targetEl = document.getElementById(btn.getAttribute("data-copy-target"));
+          if (!targetEl) return;
+          const text = targetEl.textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(function () {});
+          }
+          btn.textContent = "복사 완료 ✓";
+          btn.classList.add("copied");
+          showToast("클립보드에 복사했습니다. 바로 붙여 넣어 쓰세요.");
+          setTimeout(function () {
+            btn.textContent = "원클릭 복사";
+            btn.classList.remove("copied");
+          }, 1800);
+        });
+      });
+
+      // 8. 섹션 05 BEV World Map 3계층 레이어 하이라이트
+      const bevLayers = {
+        t1: document.getElementById("bevLayerT1"),
+        t2: document.getElementById("bevLayerT2"),
+        t3: document.getElementById("bevLayerT3")
+      };
+      const tierBtns = Array.from(document.querySelectorAll("#bevTierList .tier-btn"));
+      function selectTier(tierKey) {
+        tierBtns.forEach(function (b) {
+          const k = b.getAttribute("data-tier");
+          b.classList.remove("active-t1", "active-t2", "active-t3");
+          if (k === tierKey) b.classList.add("active-" + k);
+        });
+        Object.keys(bevLayers).forEach(function (k) {
+          bevLayers[k].style.opacity = k === tierKey ? "1" : "0.24";
+        });
+      }
+      tierBtns.forEach(function (b) {
+        b.addEventListener("click", function () { selectTier(b.getAttribute("data-tier")); });
+      });
+      selectTier("t1");
+
+      // 9. 용어 바텀시트
+      const termSheet = document.getElementById("termSheet");
+      const termTitle = document.getElementById("termSheetTitle");
+      const termDef = document.getElementById("termSheetDef");
+      function closeTermSheet() {
+        termSheet.classList.remove("open");
+        termSheet.setAttribute("aria-hidden", "true");
+      }
+      document.querySelectorAll(".term-btn").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          termTitle.textContent = btn.getAttribute("data-term") || btn.textContent;
+          termDef.textContent = btn.getAttribute("data-def") || "";
+          termSheet.classList.add("open");
+          termSheet.setAttribute("aria-hidden", "false");
+        });
+      });
+      document.getElementById("termSheetClose").addEventListener("click", closeTermSheet);
+      document.addEventListener("click", function (e) {
+        if (termSheet.classList.contains("open") && !termSheet.contains(e.target)) closeTermSheet();
+      });
+
+      // 10. 10분 실험 체크리스트 영속화 + 진행률 바
+      const checkboxes = Array.from(document.querySelectorAll('#actionChecklist input[type="checkbox"]'));
+      const checkStatus = document.getElementById("checkStatus");
+      const checkProgressFill = document.getElementById("checkProgressFill");
+      const storageKey = "ai_newsletter_checks_" + issueId;
+
+      function loadChecks() {
+        try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (e) { return {}; }
+      }
+      function saveChecks(state) {
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {}
+      }
+      function updateCheckUI() {
+        const doneCount = checkboxes.filter(function (cb) { return cb.checked; }).length;
+        const pct = checkboxes.length ? Math.round((doneCount / checkboxes.length) * 100) : 0;
+        checkboxes.forEach(function (cb) {
+          const item = cb.closest(".check-item");
+          if (item) item.classList.toggle("done", cb.checked);
+        });
+        checkProgressFill.style.width = pct + "%";
+        const allDone = doneCount === checkboxes.length && checkboxes.length > 0;
+        checkStatus.textContent = allDone
+          ? "✓ 완료: " + doneCount + " / " + checkboxes.length + " (정책 거버넌스 첫 실험 끝!)"
+          : "완료: " + doneCount + " / " + checkboxes.length;
+        checkStatus.classList.toggle("all-done", allDone);
+      }
+
+      const savedChecks = loadChecks();
+      checkboxes.forEach(function (cb) {
+        const id = cb.getAttribute("data-check-id");
+        if (id && savedChecks[id]) cb.checked = true;
+        cb.addEventListener("change", function () {
+          const state = loadChecks();
+          if (id) state[id] = cb.checked;
+          saveChecks(state);
+          updateCheckUI();
+        });
+      });
+      updateCheckUI();
+    })();
+  </script>
+</body>
+</html>
