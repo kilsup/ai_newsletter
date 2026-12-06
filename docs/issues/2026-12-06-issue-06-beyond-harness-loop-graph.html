@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI Eng #06] 하네스 엔지니어링의 다음은? 루프 · 그래프 엔지니어링!</title>
+
+  <!-- 카카오톡 링크 공유 미리보기(Open Graph) 메타태그 -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AI &amp; Engineering Research Brief" />
+  <meta property="og:url" content="https://kilsup.github.io/ai_newsletter/issues/2026-12-06-issue-06-beyond-harness-loop-graph.html" />
+  <meta property="og:title" content="[AI Eng #06] 하네스 엔지니어링의 다음은? 루프 · 그래프 엔지니어링!" />
+  <meta property="og:description" content="하네스로 도구와 규칙을 세웠는데도 사람이 매번 검수하고 재지시한다. 자가 검증 '루프(3대 조건)'와 부분 회귀 '그래프(노드·엣지·상태)'로 넘어가는 다음 단계 전환 가이드." />
+  <meta property="og:image" content="https://kilsup.github.io/ai_newsletter/assets/og-issue-06.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- 아카이브 자동 색인용 메타태그 (update_index.py 파싱) -->
+  <meta name="newsletter-issue" content="06" />
+  <meta name="newsletter-date" content="2026-12-06" />
+  <meta name="newsletter-title" content="하네스 엔지니어링의 다음은? 루프 · 그래프 엔지니어링! — 수동 검수 핑퐁을 끝내는 2단계 도약" />
+  <meta name="newsletter-summary" content="하네스로 규칙과 환경을 세웠는데도 사람이 매번 확인하고 재지시하는 병목이 남는다. 자가 검증 루프(성공 기준·독립 검수자·종료 조건)와 부분 회귀 그래프(노드·엣지·상태)로 넘어가는 실전 가이드." />
+  <meta name="newsletter-tags" content="Loop Engineering,Graph Engineering,Beyond Harness,State Graph,Process Upgrade" />
+  <meta name="newsletter-sources" content="1" />
+
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --surface-3: #e8eef7;
+      --border: #dde5f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --violet-soft: #f5f3ff;
+      --violet-border: #ddd6fe;
+      --ok: #059669;
+      --ok-bright: #10b981;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-bright: #ef4444;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --code-bg: #0b1120;
+      --code-text: #e2e8f0;
+      --svg-bg: #f8fafc;
+      --svg-box: #ffffff;
+      --svg-border: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #64748b;
+      --hero-bg: linear-gradient(135deg, #091124 0%, #1c143d 48%, #0a2d36 100%);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #070d19;
+      --surface: #10192b;
+      --surface-2: #182438;
+      --surface-3: #203049;
+      --border: #26364f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --violet-border: rgba(167, 139, 250, 0.38);
+      --ok: #34d399;
+      --ok-bright: #10b981;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.36);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.36);
+      --danger: #f87171;
+      --danger-bright: #ef4444;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --danger-border: rgba(248, 113, 113, 0.38);
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --svg-bg: #0b1426;
+      --svg-box: #162238;
+      --svg-border: #334763;
+      --svg-text: #f8fafc;
+      --svg-muted: #94a3b8;
+      --hero-bg: linear-gradient(135deg, #050915 0%, #140e2e 48%, #072028 100%);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(15.5px * var(--font-scale));
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 목적 있는 모션 키프레임 */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    @keyframes pulseOk {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.38); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes shakeConflict {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* 상단 읽기 진행률 바 */
+    .progress-track { position: fixed; top: 0; left: 0; width: 100%; height: 3.5px; z-index: 120; background: transparent; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c3aed 0%, #f59e0b 50%, #10b981 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* 스티키 툴바 */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+
+    .container { max-width: 840px; margin: 0 auto; padding: 24px 16px 96px; }
+
+    /* ========== HERO: 하네스 다음 단계(루프·그래프) 3단 도약 스위치 ========== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 20px 48px rgba(9, 16, 36, 0.28);
+      margin-bottom: 24px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      top: -85px;
+      right: -75px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.26) 0%, rgba(16, 185, 129, 0.2) 48%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+    .pill-accent { background: rgba(139, 92, 246, 0.28); color: #ddd6fe; border: 1px solid rgba(196, 181, 253, 0.45); }
+    .pill-ste { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border: 1px solid rgba(110, 231, 183, 0.36); }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(23px, 5vw, 32px);
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .hero h1 .hl { color: #6ee7b7; }
+    .hero-lead {
+      margin: 0 0 18px;
+      color: #cbd5e1;
+      font-size: calc(15.5px * var(--font-scale));
+    }
+
+    /* Hero 3단 도약 스위치 (하네스 -> 루프 -> 그래프) */
+    .leap-box {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .leap-base {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .leap-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .leap-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .leap-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.75);
+      color: #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 46px;
+      transition: all 0.16s ease;
+    }
+    .leap-btn:hover { border-color: #93c5fd; color: #ffffff; }
+    .leap-btn.active[data-leap="harness"] { background: rgba(139, 92, 246, 0.3); border-color: #a78bfa; color: #ffffff; }
+    .leap-btn.active[data-leap="loop"] { background: rgba(245, 158, 11, 0.28); border-color: #fbbf24; color: #ffffff; }
+    .leap-btn.active[data-leap="graph"] { background: rgba(16, 185, 129, 0.28); border-color: #34d399; color: #ffffff; }
+
+    .leap-detail {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .leap-card {
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.2px;
+      color: #e2e8f0;
+    }
+    .leap-card strong { display: block; font-size: 11.5px; margin-bottom: 4px; letter-spacing: 0.03em; }
+    .leap-card.solve strong { color: #6ee7b7; }
+    .leap-card.next strong { color: #fcd34d; }
+    .leap-meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.2px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .leap-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .leap-fill { height: 100%; border-radius: 999px; transition: width 0.26s ease, background 0.26s ease; }
+
+    .shift-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .shift-box { border-radius: 12px; padding: 12px 14px; font-size: 13.8px; line-height: 1.55; }
+    .shift-before { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.42); color: #fee2e2; }
+    .shift-after { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(52, 211, 153, 0.42); color: #d1fae5; }
+    .shift-tag { display: block; font-size: 11.5px; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.04em; }
+    .shift-before .shift-tag { color: #fca5a5; }
+    .shift-after .shift-tag { color: #6ee7b7; }
+
+    /* ========== 공통 섹션 ========== */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .sec-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+    .sec-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .sec-title { margin: 0; font-size: 19.5px; line-height: 1.35; letter-spacing: -0.015em; }
+    .sec-intro { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; }
+
+    /* ========== SECTION 01: 하네스 vs 루프 vs 그래프 3단 실행 체감 시뮬레이터 ========== */
+    .sim-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .sim-box.is-danger { border-color: var(--danger); animation: pulseDanger 1.8s 2; }
+    .sim-box.is-warn { border-color: var(--warn); }
+    .sim-box.is-ok { border-color: var(--ok); animation: pulseOk 1.8s 2; }
+    .sim-box.is-shake { animation: shakeConflict 0.36s ease; }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mode-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.8px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .mode-btn.active[data-mode="harness"] { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+    .mode-btn.active[data-mode="loop"] { background: var(--warn); border-color: var(--warn); color: #ffffff; }
+    .mode-btn.active[data-mode="graph"] { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+
+    .sim-run-btn {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .sim-run-btn:hover { opacity: 0.92; }
+
+    .sim-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 700; display: block; margin-bottom: 3px; }
+    .kpi-val { font-size: 16px; font-weight: 800; }
+    .kpi-val.danger { color: var(--danger); }
+    .kpi-val.ok { color: var(--ok); }
+    .kpi-val.warn { color: var(--warn); }
+
+    .sim-log {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.6px;
+      line-height: 1.65;
+    }
+    .log-line { margin-bottom: 4px; animation: fadeSlideUp 0.18s ease; }
+    .log-line:last-child { margin-bottom: 0; }
+    .t-err { color: #fca5a5; font-weight: 700; }
+    .t-warn { color: #fcd34d; }
+    .t-ok { color: #6ee7b7; font-weight: 700; }
+    .t-info { color: #93c5fd; }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .pain-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--danger);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .card-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; margin-bottom: 6px; }
+    .pain-card .card-kicker { color: var(--danger); }
+    .pain-card h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
+    .pain-card p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    /* ========== SECTION 02: 하네스 -> 루프 -> 그래프 도약 SVG + Step-through ========== */
+    .diagram-box {
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .diagram-box svg { display: block; width: 100%; height: auto; min-width: 580px; }
+    .diagram-caption { margin-top: 8px; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+    .flow-line { stroke-dasharray: 7 7; animation: dashFlow 1.4s linear infinite; }
+    .svg-node { cursor: pointer; transition: opacity 0.2s ease; }
+    .svg-node rect { transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease; }
+    .svg-node.is-dimmed { opacity: 0.4; }
+    .svg-node.is-active rect {
+      stroke: var(--accent) !important;
+      stroke-width: 3 !important;
+      fill: var(--accent-soft) !important;
+    }
+
+    .stepper { margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .stepper-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .step-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .step-body { padding: 16px; }
+    .step-panel { display: none; animation: fadeSlideUp 0.2s ease; }
+    .step-panel.active { display: block; }
+    .step-panel h3 { margin: 0 0 8px; font-size: 16px; }
+    .step-panel p { margin: 0 0 10px; }
+    .ba-inline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .ba-pill { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+    .ba-pill.before { background: var(--danger-soft); border: 1px solid var(--danger-border); }
+    .ba-pill.after { background: var(--ok-soft); border: 1px solid var(--ok-border); }
+    .ba-pill strong { display: block; font-size: 11.5px; margin-bottom: 3px; }
+    .ba-pill.before strong { color: var(--danger); }
+    .ba-pill.after strong { color: var(--ok); }
+    .stepper-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .step-ctrl {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .step-ctrl:disabled { opacity: 0.4; cursor: not-allowed; }
+    .step-counter { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+
+    /* ========== SECTION 03: 루프 vs 그래프 심층 해부 탭 + 비교표 ========== */
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13.2px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .tab-pane {
+      display: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .tab-pane.active { display: block; }
+
+    .loop-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .loop-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--ok);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .loop-toggle.off { border-color: var(--danger); background: var(--danger-soft); }
+    .loop-toggle input { width: 18px; height: 18px; accent-color: var(--ok); flex-shrink: 0; }
+    .loop-verdict {
+      background: var(--surface);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 13.6px;
+      border-left: 4px solid var(--ok);
+    }
+    .loop-verdict.fail { border-left-color: var(--danger); background: var(--danger-soft); }
+
+    .tri-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .tri-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .tri-card strong { display: block; color: var(--accent); font-size: 14px; margin-bottom: 4px; }
+    .tri-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .vs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .vs-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .vs-card.warn-top { border-top: 3px solid var(--warn); }
+    .vs-card.ok-top { border-top: 3px solid var(--ok); }
+    .vs-card h4 { margin: 0 0 6px; font-size: 14.8px; }
+    .vs-card p { margin: 0 0 6px; font-size: 13.6px; color: var(--muted); }
+    .vs-card p:last-child { margin-bottom: 0; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; min-width: 580px; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 800; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .badge-good, .badge-warn, .badge-violet {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.8px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge-good { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-violet { background: var(--violet-soft); color: var(--accent-2); }
+
+    /* ========== SECTION 04: 루프·그래프 맞춤 플레이북 빌더 + 아코디언 ========== */
+    .builder-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .builder-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .bp-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      min-height: 46px;
+    }
+    .bp-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .bp-banner {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ok);
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+
+    .accordion { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .accordion:last-child { margin-bottom: 0; }
+    .accordion summary {
+      padding: 14px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      min-height: 48px;
+      font-size: 14.5px;
+    }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .accordion summary::after { content: "+"; font-size: 18px; color: var(--accent); font-weight: 800; }
+    .accordion[open] summary::after { content: "−"; }
+    .accordion-body { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .accordion-body ul { margin: 0 0 10px; padding-left: 18px; }
+    .accordion-body li { margin-bottom: 5px; font-size: 14px; }
+
+    .code-block { position: relative; margin-top: 8px; }
+    :not(pre) > code {
+      background: var(--surface-3);
+      color: var(--accent);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+    }
+    .code-block pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 76px 14px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12.8px;
+      line-height: 1.58;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .copy-code-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .copy-code-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* ========== SECTION 05: 우리 팀 도메인 응용 & 리스크 ========== */
+    .idea-list { display: grid; gap: 12px; margin: 14px 0; }
+    .idea-card-wide {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .idea-card-wide.violet { border-left-color: var(--accent-2); }
+    .idea-card-wide.green { border-left-color: var(--ok); }
+    .idea-card-wide .card-kicker { color: var(--warn); font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; margin-bottom: 5px; }
+    .idea-card-wide.violet .card-kicker { color: var(--accent-2); }
+    .idea-card-wide.green .card-kicker { color: var(--ok); }
+    .idea-card-wide h3 { margin: 0 0 7px; font-size: 15.5px; line-height: 1.4; }
+    .idea-card-wide p { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+    .idea-example {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .idea-example strong { display: block; color: var(--accent); font-size: 12px; margin-bottom: 4px; }
+    .idea-example ul { margin: 0; padding-left: 18px; }
+    .idea-example li { margin-bottom: 3px; }
+    .idea-example li:last-child { margin-bottom: 0; }
+
+    .risk-card {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: 13.8px;
+    }
+    .risk-card:last-child { margin-bottom: 0; }
+    .risk-card strong { color: var(--warn); display: block; margin-bottom: 3px; }
+
+    /* ========== SECTION 06: 10분 실험 체크리스트 + 용어 사전 + 참고 근거 ========== */
+    .check-progress-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .check-progress-wrap.all-done {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      animation: pulseOk 1.6s 2;
+    }
+    .check-progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .check-bar-track { height: 9px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .check-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--warn), var(--ok));
+      transition: width 0.25s ease;
+    }
+    .checklist { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 9px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      cursor: pointer;
+      min-height: 46px;
+    }
+    .check-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ok); flex-shrink: 0; }
+    .check-item.done { border-color: var(--ok-border); background: var(--ok-soft); }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    /* 용어 툴팁 & 사전 */
+    .term-btn {
+      appearance: none;
+      border: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 5px;
+      border-bottom: 1.5px dashed var(--accent);
+      cursor: pointer;
+    }
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .glossary-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .glossary-item dt { font-weight: 800; color: var(--accent); font-size: 13.8px; margin-bottom: 4px; }
+    .glossary-item dd { margin: 0; font-size: 13.3px; color: var(--muted); }
+
+    /* 참고 근거 박스 */
+    .ref-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 13.5px;
+    }
+    .ref-box strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 14.5px; }
+    .ref-box p { margin: 0 0 8px; color: var(--muted); font-size: 13.2px; }
+    .ts-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .ts-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12.2px;
+      font-weight: 700;
+      min-height: 36px;
+    }
+    .ts-chip:hover { background: var(--accent); color: #ffffff; }
+
+    /* 하단 용어 바텀시트 & 토스트 */
+    .term-sheet {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translate(-50%, 150%);
+      width: min(92vw, 560px);
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      z-index: 200;
+      transition: transform 0.2s ease;
+    }
+    .term-sheet.open { transform: translate(-50%, 0); }
+    .term-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .term-sheet-head strong { color: var(--accent); font-size: 15px; }
+    .term-sheet-close { border: none; background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 5px 11px; font-weight: 700; cursor: pointer; }
+    .term-sheet p { margin: 0; font-size: 14px; }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translate(-50%, -16px);
+      opacity: 0;
+      pointer-events: none;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 250;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .hero, .section { padding: 18px 15px; }
+      .sec-title { font-size: 17.5px; }
+      .leap-tabs { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body data-issue-id="issue-06">
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <nav class="toolbar" aria-label="뉴스레터 도구 모음">
+    <div class="toolbar-inner">
+      <a class="nav-back" href="../index.html">← 아카이브</a>
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="fontDec" aria-label="글자 작게">A-</button>
+        <button type="button" class="tool-btn" id="fontInc" aria-label="글자 크게">A+</button>
+        <button type="button" class="tool-btn" id="themeToggle">다크</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">링크 복사</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ========== HERO: 하네스 엔지니어링의 다음은? 루프·그래프 엔지니어링! ========== -->
+    <header class="hero">
+      <div class="meta-row">
+        <span class="pill pill-accent">AI Eng #06 • Beyond Harness</span>
+        <span class="pill pill-ste">ASD-STE100 • Process Upgrade</span>
+        <time datetime="2026-12-06">2026-12-06</time>
+      </div>
+      <h1>하네스 엔지니어링의 다음은?<br /><span class="hl">루프 · 그래프 엔지니어링!</span></h1>
+      <p class="hero-lead">
+        매뉴얼(<code>AGENTS.md</code>), 도구 연결, 차단 훅(Hook)까지 하네스를 세웠는데도 여전히 사람이 결과를 검수하고 "다시 고쳐"를 반복한다.
+        이제 작업·검증을 스스로 닫는 <strong>루프(Loop)</strong>와 실패 노드만 되돌리는 <strong>그래프(Graph)</strong>로 올라갈 차례다.
+      </p>
+
+      <!-- Hero 3단 도약 스위치 -->
+      <div class="leap-box" aria-label="하네스에서 루프와 그래프로의 도약 비교">
+        <div class="leap-base">
+          <span>완료된 기반:</span>
+          <span class="leap-chip">1. 프롬프트</span>
+          <span>→</span>
+          <span class="leap-chip">2. 컨텍스트</span>
+          <span>→</span>
+          <span class="leap-chip" style="background:rgba(139,92,246,0.3);color:#ddd6fe;">3. 하네스 (출발선)</span>
+        </div>
+        <div class="leap-tabs" role="tablist">
+          <button type="button" class="leap-btn" data-leap="harness" role="tab" aria-selected="false">출발선: 하네스</button>
+          <button type="button" class="leap-btn active" data-leap="loop" role="tab" aria-selected="true">NEXT 1: 루프 엔지니어링</button>
+          <button type="button" class="leap-btn" data-leap="graph" role="tab" aria-selected="false">NEXT 2: 그래프 엔지니어링</button>
+        </div>
+        <div class="leap-detail" id="leapDetail">
+          <div class="leap-card solve">
+            <strong>무엇이 달라지는가</strong>
+            <span id="lpSolve">작업 → 독립 검수 → 수정 → 재검증을 정량 기준 통과까지 자동 반복해 완성본만 보고한다.</span>
+          </div>
+          <div class="leap-card next">
+            <strong>핵심 설계 열쇠</strong>
+            <span id="lpKey">① 정량 성공 기준 ② 독립 검수자(교차 모델) ③ 최대 N회 종료 조건 3가지를 반드시 묶는다.</span>
+          </div>
+        </div>
+        <div class="leap-meter">
+          <span id="lpMeterLabel">사람의 반복 재지시 감소 효과: 75%</span>
+          <div class="leap-track"><div class="leap-fill" id="lpFill" style="width:75%;background:#fbbf24;"></div></div>
+        </div>
+      </div>
+
+      <div class="shift-banner">
+        <div class="shift-box shift-before">
+          <span class="shift-tag">BEFORE (하네스 단계에 머물 때)</span>
+          규칙은 지키지만 "고쳤습니다" 선언 뒤 오류 확인과 재지시, 실패 시 전면 재실행을 사람이 떠안는다.
+        </div>
+        <div class="shift-box shift-after">
+          <span class="shift-tag">AFTER (루프 + 그래프 확장)</span>
+          단일 작업은 루프가 자가 검증해 끝내고, 복합 업무는 그래프가 실패 노드만 되돌린 뒤 최종 승인을 받는다.
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== SECTION 01: 하네스를 깔았는데도 남는 2가지 병목 시뮬레이터 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="sec-title">하네스까지 세웠는데 왜 아직 사람이 바쁠까?</h2>
+      </div>
+      <p class="sec-intro">
+        <button type="button" class="term-btn" data-term="하네스 엔지니어링 (Harness Engineering)" data-def="도구·DB 연결, 업무 매뉴얼(AGENTS.md), 강제 차단 훅(Hook)으로 AI가 규칙을 어길 수 없는 실행 환경을 구축하는 3단계 계층이다.">하네스 엔지니어링</button>
+        은 AI가 제멋대로 원본 데이터를 지우지 못하게 막아 준다. 하지만 아래 시뮬레이터를 돌려 보면 하네스만으로는 풀리지 않는 두 벽이 바로 드러난다.
+      </p>
+
+      <div class="sim-box" id="beyondSim">
+        <div class="sim-controls">
+          <div class="mode-switch" role="group" aria-label="시스템 계층 선택">
+            <button type="button" class="mode-btn active" data-mode="harness">3단계: 하네스만 적용</button>
+            <button type="button" class="mode-btn" data-mode="loop">4단계: + 루프 추가</button>
+            <button type="button" class="mode-btn" data-mode="graph">5단계: + 그래프 결합</button>
+          </div>
+          <button type="button" class="sim-run-btn" id="simRunBtn">▶ 복합 실차 이슈(저조도 + BEV 맵) 실행</button>
+        </div>
+
+        <div class="sim-kpis">
+          <div class="kpi-card">
+            <span class="kpi-label">사람의 중간 재지시</span>
+            <span class="kpi-val danger" id="kpiRetry">4회 (직접 검수 핑퐁)</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">실패 시 재실행 범위</span>
+            <span class="kpi-val danger" id="kpiScope">전체 처음부터 재실행</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">완료 확정 방식</span>
+            <span class="kpi-val warn" id="kpiDone">AI 말만 믿고 수동 확인</span>
+          </div>
+        </div>
+
+        <div class="sim-log" id="simLog" aria-live="polite">
+          <div class="log-line t-info">[준비] 계층을 고르고 '실행' 버튼을 눌러 하네스 → 루프 → 그래프의 동작 차이를 확인한다.</div>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <article class="pain-card">
+          <div class="card-kicker">WALL 01 • 하네스의 한계</div>
+          <h3>환경은 안전하지만 검수·재지시는 사람 몫이다</h3>
+          <p>훅으로 위험 명령은 막았지만 AI가 "다 고쳤습니다"고 답하면 연구원이 매번 실차 로그를 돌려 오류를 찾고 다시 지시한다.</p>
+        </article>
+        <article class="pain-card">
+          <div class="card-kicker">WALL 02 • 단순 루프의 한계</div>
+          <h3>복합 업무는 어디서 깨졌는지 못 찾고 처음부터 돈다</h3>
+          <p>로그 파싱, V-SLAM 분석, BEV World Map 갱신, 리포트가 얽히면 중간 실패 시 전체를 다시 돌리느라 시간과 토큰이 낭비된다.</p>
+        </article>
+        <article class="pain-card">
+          <div class="card-kicker">WALL 03 • 완료 기준의 함정</div>
+          <h3>AI의 완료 선언은 실제 해결이 아니다</h3>
+          <p>정량 기준과 최종 담당자의 확인 절차 없이 AI 선언만으로 종료하면, 다른 테스트에서 회귀 결함이 뒤늦게 터진다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 02: 하네스 -> 루프 -> 그래프 2단계 도약 SVG + Step-through ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="sec-title">프로세스 전환: 하네스 위에 루프와 그래프를 얹는 4단계 구조</h2>
+      </div>
+      <p class="sec-intro">
+        다이어그램의 노드를 클릭해 하네스(환경 통제)가 루프(자가 검증 반복)와 그래프(전체 경로·부분 회귀)로 확장되는 과정을 확인한다.
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 780 318" width="100%" role="img" aria-label="하네스 기반 위에 루프와 그래프 엔지니어링을 얹는 전환 다이어그램" data-stepper-svg="main">
+          <defs>
+            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="arrOk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+
+          <!-- BEFORE: 하네스까지만 적용된 상태 -->
+          <rect x="12" y="12" width="756" height="96" rx="14" fill="var(--danger-soft)" stroke="var(--danger-border)" stroke-width="1.5" />
+          <text x="26" y="34" fill="var(--danger)" font-size="12.2" font-weight="800">BEFORE — 하네스(도구·매뉴얼·훅)까지만 있을 때: 사람이 검수 루프의 부품이 된다</text>
+
+          <rect x="28" y="46" width="188" height="48" rx="9" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="1.6" />
+          <text x="122" y="67" text-anchor="middle" fill="var(--accent-2)" font-size="11.8" font-weight="800">하네스 실행 (1회 작업)</text>
+          <text x="122" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">도구 조회 · 훅 안전 차단</text>
+
+          <line x1="216" y1="70" x2="262" y2="70" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" />
+
+          <rect x="266" y="46" width="218" height="48" rx="9" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" />
+          <text x="375" y="67" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="800">사람이 직접 실행·검수</text>
+          <text x="375" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">오류 발견 → 수동 재지시 반복</text>
+
+          <line x1="484" y1="70" x2="530" y2="70" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" />
+
+          <rect x="534" y="46" width="218" height="48" rx="9" fill="var(--svg-box)" stroke="var(--danger-border)" stroke-width="1.6" />
+          <text x="643" y="67" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="700">중간 실패 시 전면 재작업</text>
+          <text x="643" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">어디로 되돌릴지 경로 부재</text>
+
+          <!-- AFTER: 하네스 기반 + 루프 + 그래프 통합 -->
+          <rect x="12" y="124" width="756" height="182" rx="14" fill="var(--ok-soft)" stroke="var(--ok-border)" stroke-width="1.5" />
+          <text x="26" y="147" fill="var(--ok)" font-size="12.2" font-weight="800">AFTER — 하네스 위에 루프(자가 검증)와 그래프(전체 경로·부분 회귀)를 쌓는다 (노드 클릭)</text>
+
+          <!-- Step 1: Harness Foundation -->
+          <g class="svg-node" data-step="1">
+            <rect x="24" y="166" width="156" height="90" rx="10" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="2" />
+            <text x="102" y="187" text-anchor="middle" fill="var(--accent-2)" font-size="11" font-weight="800">기반 • 하네스</text>
+            <text x="102" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">매뉴얼 + 훅(Hook)</text>
+            <text x="102" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">원본 보호 · 도구 자동 조회</text>
+            <text x="102" y="244" text-anchor="middle" fill="var(--accent-2)" font-size="10.4" font-weight="700">안전모 미착용 출입 차단</text>
+          </g>
+          <line x1="180" y1="211" x2="208" y2="211" stroke="var(--accent)" stroke-width="2.2" class="flow-line" marker-end="url(#arrBlue)" />
+
+          <!-- Step 2: Loop Engineering -->
+          <g class="svg-node" data-step="2">
+            <rect x="212" y="166" width="166" height="90" rx="10" fill="var(--svg-box)" stroke="var(--warn)" stroke-width="2" />
+            <text x="295" y="187" text-anchor="middle" fill="var(--warn)" font-size="11" font-weight="800">NEXT 1 • 루프</text>
+            <text x="295" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">작업↔검수 자가 반복</text>
+            <text x="295" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">정량 기준 · 교차 검수 AI</text>
+            <text x="295" y="244" text-anchor="middle" fill="var(--warn)" font-size="10.4" font-weight="700">최대 N회 초과 시 중단 보고</text>
+          </g>
+          <line x1="378" y1="211" x2="406" y2="211" stroke="var(--accent)" stroke-width="2.2" class="flow-line" marker-end="url(#arrBlue)" />
+
+          <!-- Step 3: Graph Engineering -->
+          <g class="svg-node" data-step="3">
+            <rect x="410" y="166" width="166" height="90" rx="10" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="2" />
+            <text x="493" y="187" text-anchor="middle" fill="var(--ok)" font-size="11" font-weight="800">NEXT 2 • 그래프</text>
+            <text x="493" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">노드 · 엣지 · 상태</text>
+            <text x="493" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">AI + 일반 코드 + 사람 승인</text>
+            <text x="493" y="244" text-anchor="middle" fill="var(--ok)" font-size="10.4" font-weight="700">실패 노드만 부분 회귀</text>
+          </g>
+          <line x1="576" y1="211" x2="604" y2="211" stroke="var(--ok)" stroke-width="2.2" class="flow-line" marker-end="url(#arrOk)" />
+
+          <!-- Step 4: Integrated Human Confirm -->
+          <g class="svg-node" data-step="4">
+            <rect x="608" y="166" width="146" height="90" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="2" />
+            <text x="681" y="187" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">완료 확정 • HITL</text>
+            <text x="681" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">[해결됨] / [아직]</text>
+            <text x="681" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">담당자 확인 시 종료</text>
+            <text x="681" y="244" text-anchor="middle" fill="var(--accent)" font-size="10.4" font-weight="700">아직 선택 시 피드백 재진입</text>
+          </g>
+
+          <!-- Feedback loop arrow -->
+          <path d="M 681 256 L 681 288 L 295 288 L 295 262" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrBlue)" />
+          <text x="488" y="283" text-anchor="middle" fill="var(--warn)" font-size="10.8" font-weight="700">회귀 미통과 또는 [아직] 피드백 시 처음이 아니라 문제 노드 루프로만 되돌림</text>
+        </svg>
+        <div class="diagram-caption">그림 1. 하네스(안전 환경) → 루프(자가 검증 반복) → 그래프(전체 경로·부분 회귀)로의 2단계 도약</div>
+      </div>
+
+      <div class="stepper" data-stepper="main">
+        <div class="stepper-nav">
+          <button type="button" class="step-tab active" data-step="1">1. 하네스 출발선</button>
+          <button type="button" class="step-tab" data-step="2">2. 루프 도약</button>
+          <button type="button" class="step-tab" data-step="3">3. 그래프 도약</button>
+          <button type="button" class="step-tab" data-step="4">4. 통합 완료 구조</button>
+        </div>
+        <div class="step-body">
+          <div class="step-panel active" data-step="1">
+            <h3>출발선 점검: 하네스는 '매뉴얼'과 '강제 훅'을 나누는 데서 완성된다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>매뉴얼만 있을 때</strong><code>AGENTS.md</code>에 "원본 삭제 금지"를 써도 오류 수습 중 AI가 규칙을 어길 수 있다.</div>
+              <div class="ba-pill after"><strong>훅(Hook)을 더할 때</strong>안전모 미착용 출입문처럼, 위험 명령 실행 직전에 시스템이 명령 자체를 차단한다.</div>
+            </div>
+            <p>하네스는 AI가 스스로 자료를 찾고 안전선 안에서 일하게 만든다. 그러나 결과물이 진짜 통과했는지 검수하고 재지시하는 병목은 그대로 남는다.</p>
+          </div>
+
+          <div class="step-panel" data-step="2">
+            <h3>NEXT 1 — 루프 엔지니어링: 사람의 검수·재지시를 자동 반복 구조로 바꾼다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>AI가 코드를 고칠 때마다 사람이 직접 확인하고 "저기도 깨졌어"라고 매번 재지시한다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>작업 → 독립 검수 → 수정 → 재검증을 통과 기준 달성까지 자동 반복해 최종본만 보고한다.</div>
+            </div>
+            <p>
+              <button type="button" class="term-btn" data-term="루프 엔지니어링 (Loop Engineering)" data-def="정량 성공 기준, 독립 검수자, 최대 시도 종료 조건을 두고 AI가 작업→검증→수정을 스스로 반복해 완성도를 높이는 설계다.">루프 엔지니어링</button>
+              의 핵심은 무작정 반복이 아니다. 성공 기준, 별도 검수자(교차 모델 또는 서브 에이전트), 최대 종료 횟수 3가지를 고정해야 폭주하지 않는다.
+            </p>
+          </div>
+
+          <div class="step-panel" data-step="3">
+            <h3>NEXT 2 — 그래프 엔지니어링: AI·일반 코드·사람의 전체 경로를 설계한다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>여러 분석이 얽힌 업무에서 중간 오류가 나면 전체를 처음부터 다시 실행한다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>노드·엣지·상태로 경로를 짜서, 실패가 난 담당 노드로만 되돌리고 핵심 지점에 사람 승인을 둔다.</div>
+            </div>
+            <p>
+              <button type="button" class="term-btn" data-term="그래프 엔지니어링 (Graph Engineering)" data-def="AI, 일반 프로그램, 사람 승인 단계를 노드·엣지·상태로 연결해 전체 업무의 순서, 조건 분기, 부분 회귀 경로를 설계하는 기법이다.">그래프 엔지니어링</button>
+              은 멀티에이전트 협업보다 한 단계 넓다. 모든 노드를 AI로 채우지 않고, 정량 검사는 일반 코드에, 최종 결정은 사람에게 배치한다.
+            </p>
+          </div>
+
+          <div class="step-panel" data-step="4">
+            <h3>통합 구조: 그래프가 루프를 품고, 최종 완료는 담당자 버튼으로 닫는다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>AI가 "고쳤습니다"라고 답하면 작업이 끝난 것으로 치고 다음 업무로 넘어간다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>그래프 내 개별 노드는 루프로 품질을 높이고, 마지막에 담당자가 [해결됨]을 눌러야 종료된다.</div>
+            </div>
+            <p>루프와 그래프는 경쟁 관계가 아니다. 루프가 단일 노드의 완성도를 끌어올리고, 그래프가 그 루프들을 연결해 전체 실차 검증 파이프라인을 완성한다.</p>
+          </div>
+        </div>
+        <div class="stepper-footer">
+          <button type="button" class="step-ctrl" data-action="prev">← 이전</button>
+          <span class="step-counter" data-role="counter">1 / 4</span>
+          <button type="button" class="step-ctrl" data-action="next">다음 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 03: 루프 3대 조건 vs 그래프 3요소 심층 해부 + 비교표 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="sec-title">무엇이 달라지는가: 루프 3대 조건과 그래프 3요소 해부</h2>
+      </div>
+      <p class="sec-intro">
+        하네스 다음 단계에서 반드시 설계해야 할 핵심 메커니즘을 아래 3개 탭에서 직접 조작하며 확인한다.
+      </p>
+
+      <div data-tab-group="mech">
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="loop" role="tab">① 루프 3대 필수 조건 실험기</button>
+          <button type="button" class="tab-btn" data-tab="graph" role="tab">② 그래프 3요소 (노드·엣지·상태)</button>
+          <button type="button" class="tab-btn" data-tab="diff" role="tab">③ 루프 vs 그래프 선택 기준</button>
+        </div>
+
+        <!-- Tab 1: Loop 3-Condition Tester -->
+        <div class="tab-pane active" data-tab="loop">
+          <p style="margin:0 0 10px;font-size:13.8px;color:var(--muted);">
+            <button type="button" class="term-btn" data-term="루프 3대 조건" data-def="자동 반복 루프가 무한 폭주나 오방향 수정을 일으키지 않도록 반드시 고정해야 하는 ① 성공 기준 ② 독립 검수자 ③ 종료 조건 3가지다.">루프 3대 조건</button>
+            중 하나라도 체크를 해제해 어떤 실패가 발생하는지 확인한다.
+          </p>
+          <div class="loop-checks" id="loopChecks">
+            <label class="loop-toggle">
+              <input type="checkbox" data-cond="criteria" checked />
+              <span>① 정량 성공 기준 (무엇이 통과인가)</span>
+            </label>
+            <label class="loop-toggle">
+              <input type="checkbox" data-cond="verifier" checked />
+              <span>② 독립 검수자 (작성 AI와 분리·교차 모델)</span>
+            </label>
+            <label class="loop-toggle">
+              <input type="checkbox" data-cond="stop" checked />
+              <span>③ 최대 N회 종료 조건 (언제 멈추는가)</span>
+            </label>
+          </div>
+          <div class="loop-verdict" id="loopVerdict">
+            <strong>정상 루프 설계:</strong> 정량 기준 통과 시 종료하고, 교차 검수자가 결함을 잡으며, 3~5회 실패 시 자동 중단 후 연구원에게 보고한다.
+          </div>
+        </div>
+
+        <!-- Tab 2: Graph 3 Elements -->
+        <div class="tab-pane" data-tab="graph">
+          <div class="tri-grid">
+            <div class="tri-card">
+              <strong>① 노드 (Node) — 개별 작업 칸</strong>
+              <p>로그 파싱, 원인 진단, 회귀 테스트, 사람 승인 각각이 노드다. 노드 1개 안에 4단계 루프 전체를 통째로 넣을 수 있다.</p>
+            </div>
+            <div class="tri-card">
+              <strong>② 엣지 (Edge) — 조건부 경로선</strong>
+              <p>통과 시 다음 노드로 보내고, 실패 시 처음이 아니라 문제가 생긴 담당 노드로만 되돌리는
+                <button type="button" class="term-btn" data-term="부분 회귀 (Partial Rollback)" data-def="복합 파이프라인 중간 단계에서 오류가 발견됐을 때 전체를 처음부터 다시 실행하지 않고 원인이 발생한 특정 노드만 되돌려 재실행하는 그래프 전략이다.">부분 회귀</button>
+                를 실행한다.
+              </p>
+            </div>
+            <div class="tri-card">
+              <strong>③ 상태 (State) — 공유 진행 데이터</strong>
+              <p>앞선 노드의 수치, 오류 프레임, 시도 횟수를 저장한다. 다음 노드가 이 상태를 이어받아 맥락 단절 없이 판단한다.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Loop vs Graph -->
+        <div class="tab-pane" data-tab="diff">
+          <div class="vs-grid">
+            <div class="vs-card warn-top">
+              <h4>루프 엔지니어링 (단일 작업의 깊이)</h4>
+              <p><strong>초점:</strong> 하나의 결과물(패치, 리포트, 테스트 통과)을 기준에 맞을 때까지 다듬는다.</p>
+              <p><strong>강점:</strong> 작성 AI와 검수 AI(교차 모델)를 묶어 사람의 재지시 핑퐁을 즉시 줄인다.</p>
+              <p><strong>예시:</strong> 주간 리포트 숫자 검산(최대 2회), 패치 단위 교차 검수 루프.</p>
+            </div>
+            <div class="vs-card ok-top">
+              <h4>그래프 엔지니어링 (전체 업무의 경로)</h4>
+              <p><strong>초점:</strong> AI + 일반 프로그램 + 사람 승인 단계의 순서, 조건 분기, 부분 회귀를 설계한다.</p>
+              <p><strong>강점:</strong> 멀티에이전트 협업과 달리 단순 검사는 일반 코드에 맡겨 비용과 오차를 줄인다.</p>
+              <p><strong>예시:</strong> 실차 로그 파싱(코드) → 병렬 원인 루프(AI) → 10종 회귀(코드) → 연구원 승인(사람).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 인라인 SVG #2: 그래프 안에 루프 + 일반 코드 + 사람 승인이 중첩된 구조 -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 760 238" width="100%" role="img" aria-label="그래프 안에 루프와 일반 코드와 사람 승인이 결합되는 구조">
+          <defs>
+            <marker id="arrG2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="arrG2Ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+          <rect x="12" y="12" width="736" height="214" rx="14" fill="var(--svg-box)" stroke="var(--svg-border)" stroke-width="1.4" />
+          <text x="26" y="34" fill="var(--svg-text)" font-size="12.5" font-weight="800">실전 결합 구조: 그래프(전체 경로) 안에 루프(노드 내부 반복) · 일반 코드 · 사람 승인을 배치</text>
+
+          <!-- Shared State -->
+          <rect x="28" y="46" width="704" height="28" rx="7" fill="var(--accent-soft)" stroke="var(--accent-border)" stroke-width="1.2" />
+          <text x="380" y="64" text-anchor="middle" fill="var(--accent)" font-size="11.5" font-weight="800">공유 상태 (State): 이슈 ID · 실패 채널 · 다른 테스트 통과율 · 시도 횟수 · 담당자 확정 여부</text>
+
+          <!-- Node 1: Code -->
+          <rect x="28" y="96" width="136" height="84" rx="10" fill="var(--surface-2)" stroke="var(--svg-muted)" stroke-width="1.6" />
+          <text x="96" y="118" text-anchor="middle" fill="var(--svg-muted)" font-size="10.8" font-weight="800">노드 1 (일반 코드)</text>
+          <text x="96" y="140" text-anchor="middle" fill="var(--svg-text)" font-size="12.2" font-weight="700">정량 로그 파싱</text>
+          <text x="96" y="160" text-anchor="middle" fill="var(--svg-muted)" font-size="10.5">AI 호출 0회 · 확정</text>
+
+          <line x1="164" y1="138" x2="196" y2="138" stroke="var(--accent)" stroke-width="2" class="flow-line" marker-end="url(#arrG2)" />
+
+          <!-- Node 2: Embedded Loop -->
+          <rect x="200" y="88" width="218" height="100" rx="12" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 3" />
+          <text x="309" y="108" text-anchor="middle" fill="var(--warn)" font-size="11" font-weight="800">노드 2 (내포된 루프 • 최대 3회)</text>
+          <rect x="214" y="118" width="88" height="54" rx="8" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.3" />
+          <text x="258" y="141" text-anchor="middle" fill="var(--svg-text)" font-size="11.5" font-weight="700">작성 AI</text>
+          <text x="258" y="158" text-anchor="middle" fill="var(--svg-muted)" font-size="10">패치 생성</text>
+          <rect x="316" y="118" width="88" height="54" rx="8" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="1.3" />
+          <text x="360" y="141" text-anchor="middle" fill="var(--svg-text)" font-size="11.5" font-weight="700">검수 AI</text>
+          <text x="360" y="158" text-anchor="middle" fill="var(--svg-muted)" font-size="10">교차 검증</text>
+
+          <line x1="418" y1="138" x2="450" y2="138" stroke="var(--accent)" stroke-width="2" class="flow-line" marker-end="url(#arrG2)" />
+
+          <!-- Node 3: Edge Gate -->
+          <rect x="454" y="96" width="128" height="84" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.8" />
+          <text x="518" y="118" text-anchor="middle" fill="var(--ok)" font-size="10.8" font-weight="800">노드 3 (조건 엣지)</text>
+          <text x="518" y="140" text-anchor="middle" fill="var(--svg-text)" font-size="12.2" font-weight="700">회귀 테스트 판정</text>
+          <text x="518" y="160" text-anchor="middle" fill="var(--ok)" font-size="10.5">통과 시 다음 이동</text>
+
+          <line x1="582" y1="138" x2="610" y2="138" stroke="var(--ok)" stroke-width="2" class="flow-line" marker-end="url(#arrG2Ok)" />
+
+          <!-- Node 4: Human Gate -->
+          <rect x="614" y="96" width="118" height="84" rx="10" fill="var(--violet-soft)" stroke="var(--accent-2)" stroke-width="1.8" />
+          <text x="673" y="118" text-anchor="middle" fill="var(--accent-2)" font-size="10.8" font-weight="800">노드 4 (사람 승인)</text>
+          <text x="673" y="140" text-anchor="middle" fill="var(--svg-text)" font-size="12.2" font-weight="700">[해결됨 / 아직]</text>
+          <text x="673" y="160" text-anchor="middle" fill="var(--svg-muted)" font-size="10.5">담당자 최종 확정</text>
+
+          <!-- Partial Rollback Edge -->
+          <path d="M 518 180 L 518 209 L 309 209 L 309 192" fill="none" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrG2)" />
+          <text x="414" y="204" text-anchor="middle" fill="var(--danger)" font-size="10.5" font-weight="700">회귀 실패 시 노드 1을 건너뛰고 노드 2 루프로만 부분 회귀</text>
+        </svg>
+        <div class="diagram-caption">그림 2. 그래프가 전체 흐름을 통제하고, 그 안에서 루프가 개별 산출물의 완성도를 반복 검증한다</div>
+      </div>
+
+      <!-- 하네스 vs 루프 vs 그래프 집중 비교 테이블 -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>비교 기준</th>
+              <th>하네스 (출발선)</th>
+              <th>루프 엔지니어링 (NEXT 1)</th>
+              <th>그래프 엔지니어링 (NEXT 2)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>핵심 질문</strong></td>
+              <td>AI가 규칙을 안 어기게 어떻게 막을까?</td>
+              <td>사람 재지시 없이 통과본을 어떻게 뽑을까?</td>
+              <td>AI·코드·사람이 어떤 경로로 움직일까?</td>
+            </tr>
+            <tr>
+              <td><strong>대표 구성 요소</strong></td>
+              <td><span class="badge-violet">매뉴얼 + 도구 + 훅(Hook)</span></td>
+              <td><span class="badge-warn">성공 기준 + 독립 검수 + 종료 횟수</span></td>
+              <td><span class="badge-good">노드 + 조건 엣지 + 공유 상태</span></td>
+            </tr>
+            <tr>
+              <td><strong>오류 발생 시 처리</strong></td>
+              <td>위험 명령 차단 후 사람에게 멈춤</td>
+              <td>최대 N회까지 스스로 수정·재검증</td>
+              <td>원인이 발생한 특정 노드로만 부분 회귀</td>
+            </tr>
+            <tr>
+              <td><strong>사람의 역할</strong></td>
+              <td>결과 확인 및 오류 재지시 반복</td>
+              <td>최종 <code>[해결됨/아직]</code> 확정 · 예외 처리</td>
+              <td>핵심 의사결정·외부 배포 승인 게이트</td>
+            </tr>
+            <tr>
+              <td><strong>실차 연구 적용</strong></td>
+              <td>원본 로그·기준 World Map 쓰기 차단</td>
+              <td>저조도 패치 교차 검수 · 정량 리포트 검산</td>
+              <td>MPA/MRA · BEV 3채널 통합 회귀 파이프라인</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 04: 루프·그래프 맞춤 플레이북 빌더 + 3종 레시피 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">오늘 바로 복사해 쓰는 루프 · 그래프 실행 플레이북</h2>
+      </div>
+      <p class="sec-intro">
+        하네스를 깔고 난 뒤 지금 가장 답답한 병목을 고르면, 바로 적용할 루프·그래프 설계 템플릿을 조합한다.
+      </p>
+
+      <!-- 라이브 병목 -> 루프/그래프 템플릿 빌더 -->
+      <div class="builder-box">
+        <div class="builder-pills" id="bpPills">
+          <button type="button" class="bp-btn active" data-pain="cross">① "다 고쳤다"는데 자꾸 틀린다 → 교차 검수 루프</button>
+          <button type="button" class="bp-btn" data-pain="confirm">② AI 완료 선언을 못 믿겠다 → [해결됨/아직] 피드백 루프</button>
+          <button type="button" class="bp-btn" data-pain="partial">③ 중간 실패 시 처음부터 다시 돈다 → 부분 회귀 그래프</button>
+          <button type="button" class="bp-btn" data-pain="hybrid">④ 단순 숫자 검산까지 AI에 맡긴다 → AI+코드+사람 그래프</button>
+        </div>
+        <div class="bp-banner" id="bpBanner">권장 도약: 4단계 루프 — 작성 AI와 검수 AI를 분리하고 최대 3회 종료 조건을 고정한다.</div>
+        <div class="code-block">
+          <button type="button" class="copy-code-btn">복사</button>
+          <pre><code id="bpCode"></code></pre>
+        </div>
+      </div>
+
+      <!-- 3종 실행 레시피 아코디언 -->
+      <details class="accordion" open>
+        <summary>레시피 1 (루프 기본). 성공 기준 · 교차 검수 · 최대 3회 종료 조건 명세서</summary>
+        <div class="accordion-body">
+          <ul>
+            <li>작성 AI가 단계 하나를 끝낼 때마다 별도 검수 AI(또는 다른 모델)가 결함을 먼저 찾고 수정하게 만든다.</li>
+            <li>"될 때까지" 지시를 금지하고 최대 시도 횟수 초과 시 중단 보고 규칙을 반드시 넣는다.</li>
+          </ul>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code>[4단계 루프 실행 계약서]
+1. 정량 성공 기준 (Success Criteria):
+   - 대상 저조도 테스트 Relocalization 성공률 &gt;= 95%
+   - 다른 대표 테스트 10종 회귀 실패 0건
+2. 독립 검수자 (Cross-Verification):
+   - 메인 작성 AI가 패치를 마치면 별도 검수 AI가 변경 Diff와 회귀 로그만 읽고 결함을 지적한다.
+   - 지적 사항이 0건이 될 때까지 작성 AI가 수정한다.
+3. 종료 조건 (Stop Condition):
+   - 성공 기준을 모두 통과하면 즉시 종료한다.
+   - 최대 3회 반복 후에도 미통과하면 즉시 중단하고 실패 원인을 요약해 연구원에게 보고한다.</code></pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>레시피 2 (루프 확장). 연구원 [해결됨 / 아직] 2버튼 최종 확정 피드백 루프</summary>
+        <div class="accordion-body">
+          <ul>
+            <li>AI가 "고쳤습니다"고 말해도 작업을 닫지 않는다. 실제 확인자가 <code>[해결됨]</code>을 눌러야 종료된다.</li>
+            <li><code>[아직]</code>을 선택하고 남은 증상 1줄을 남기면 그 피드백을 상태로 받아 수정 루프가 자동 재가동된다.</li>
+          </ul>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code>[담당자 확정 기반 피드백 루프 규칙]
+- 트리거: 실차 테스트 이슈 접수 시 AI가 원인 분석 및 1차 패치·회귀 테스트를 수행한다.
+- 알림: 자동 검증 통과 후 이슈 접수 연구원에게 결과 요약과 2개 선택지를 보낸다.
+  [버튼 1] 해결됨  -&gt; 이슈 상태를 CLOSED로 확정하고 리포트를 저장한다.
+  [버튼 2] 아직    -&gt; "남은 증상 1줄"을 입력받아 실패 사유를 상태에 추가하고 수정 루프를 재실행한다.
+- 상한: 담당자 반려가 2회 누적되면 자동 수정을 멈추고 팀 리뷰 안건으로 전환한다.</code></pre>
+          </div>
+        </div>
+      </details>
+
+      <details class="accordion">
+        <summary>레시피 3 (그래프 실전). 노드 · 엣지 · 상태 및 실패 채널 부분 회귀 템플릿</summary>
+        <div class="accordion-body">
+          <ul>
+            <li>정량 로그 파싱과 임계치 판정은 일반 코드 노드에 두고, 추론이 필요한 분석 노드에만 AI 루프를 넣는다.</li>
+            <li>실패 엣지는 시작 노드가 아니라 공유 상태(<code>failed_channel</code>)가 지목한 담당 노드로만 되돌린다.</li>
+          </ul>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code># [5단계 그래프] 공유 상태(State) + 실패 노드 부분 회귀 (의사코드)
+state = {
+    "issue_id": "PARKING-BEV-087",
+    "failed_channel": None,       # "vslam" | "bev_slot" | "bev_dynamic" | "bev_freespace"
+    "other_tests_pass_rate": 0.0,
+    "retry_count": 0,
+    "researcher_confirmed": False # [해결됨 / 아직] 최종 확정 플래그
+}
+
+def route_after_regression(state):
+    """일반 코드 엣지가 통과·부분 회귀·중단을 100% 결정적으로 분기한다."""
+    if state["other_tests_pass_rate"] &gt;= 0.95:
+        return "human_confirm_node"                # 연구원 [해결됨/아직] 승인 노드
+    if state["retry_count"] &gt;= 3:
+        return "escalate_to_team_node"             # 무한 반복 차단 후 에스컬레이션
+    return f"loop_fix_{state['failed_channel']}"   # 실패 채널 노드만 부분 재실행</code></pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== SECTION 05: 우리 팀 도메인 응용 & 주의 사항 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2 class="sec-title">우리 팀 적용 시나리오 &amp; 도입 시 주의 사항</h2>
+      </div>
+      <p class="sec-intro">
+        주차 ADAS(MPA/MRA, BEV Semantic SLAM) 현장에서 하네스 위에 루프와 그래프를 얹는 실전 설계다.
+      </p>
+
+      <!-- 도메인 특화 인라인 SVG #3 -->
+      <div class="diagram-box">
+        <svg viewBox="0 0 780 268" width="100%" role="img" aria-label="주차 ADAS 실차 검증을 위한 루프 내포 부분 회귀 그래프 파이프라인">
+          <defs>
+            <marker id="arrD3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="arrD3Ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+          <rect x="10" y="10" width="760" height="248" rx="14" fill="var(--svg-box)" stroke="var(--svg-border)" stroke-width="1.3" />
+          <text x="26" y="34" fill="var(--svg-text)" font-size="12.8" font-weight="800">주차 ADAS 실차 검증 그래프 — 하네스 보호막 위에서 루프와 부분 회귀가 작동한다</text>
+
+          <!-- Harness foundation bar -->
+          <rect x="24" y="46" width="732" height="26" rx="7" fill="var(--violet-soft)" stroke="var(--violet-border)" stroke-width="1.2" />
+          <text x="390" y="63" text-anchor="middle" fill="var(--accent-2)" font-size="11.2" font-weight="800">[기반: 3단계 하네스 훅] 원본 주행 로그 · 기준 World Map 쓰기 차단 상시 유지</text>
+
+          <!-- Node A: Code -->
+          <rect x="24" y="92" width="138" height="108" rx="10" fill="var(--surface-2)" stroke="var(--svg-muted)" stroke-width="1.6" />
+          <text x="93" y="114" text-anchor="middle" fill="var(--svg-muted)" font-size="10.8" font-weight="800">노드 A (일반 코드)</text>
+          <text x="93" y="136" text-anchor="middle" fill="var(--svg-text)" font-size="12.2" font-weight="800">주행 로그 파싱</text>
+          <text x="93" y="156" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">저조도 · 반복패턴</text>
+          <text x="93" y="173" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">실패 채널 상태 기록</text>
+
+          <line x1="162" y1="146" x2="190" y2="146" stroke="var(--accent)" stroke-width="2" class="flow-line" marker-end="url(#arrD3)" />
+
+          <!-- Node B: Embedded Loop -->
+          <rect x="194" y="86" width="208" height="120" rx="11" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.8" />
+          <text x="298" y="106" text-anchor="middle" fill="var(--warn)" font-size="11" font-weight="800">노드 B (교차 검수 루프 • ≤3회)</text>
+          <rect x="206" y="116" width="184" height="36" rx="7" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.2" />
+          <text x="298" y="138" text-anchor="middle" fill="var(--svg-text)" font-size="11.4" font-weight="700">V-SLAM / BEV 채널별 패치 작성</text>
+          <rect x="206" y="159" width="184" height="36" rx="7" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="1.2" />
+          <text x="298" y="181" text-anchor="middle" fill="var(--svg-text)" font-size="11.4" font-weight="700">독립 검수 AI 크로스체크</text>
+
+          <line x1="402" y1="146" x2="430" y2="146" stroke="var(--accent)" stroke-width="2" class="flow-line" marker-end="url(#arrD3)" />
+
+          <!-- Node C: Regression Edge -->
+          <rect x="434" y="92" width="150" height="108" rx="10" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.8" />
+          <text x="509" y="114" text-anchor="middle" fill="var(--ok)" font-size="10.8" font-weight="800">노드 C (회귀 엣지)</text>
+          <text x="509" y="136" text-anchor="middle" fill="var(--svg-text)" font-size="12.2" font-weight="800">다른 테스트 10종</text>
+          <text x="509" y="156" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">슬롯 · 객체 · Freespace</text>
+          <text x="509" y="175" text-anchor="middle" fill="var(--ok)" font-size="10.8" font-weight="700">통과율 &gt;= 95% 분기</text>
+
+          <line x1="584" y1="146" x2="612" y2="146" stroke="var(--ok)" stroke-width="2" class="flow-line" marker-end="url(#arrD3Ok)" />
+
+          <!-- Node D: Human 2-button confirm -->
+          <rect x="616" y="92" width="140" height="108" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8" />
+          <text x="686" y="114" text-anchor="middle" fill="var(--accent)" font-size="10.8" font-weight="800">노드 D (연구원 확정)</text>
+          <text x="686" y="136" text-anchor="middle" fill="var(--svg-text)" font-size="12.2" font-weight="800">[해결됨] / [아직]</text>
+          <text x="686" y="156" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">최종 확인 후 종료</text>
+          <text x="686" y="175" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">OEM HTML 리포트</text>
+
+          <!-- Partial rollback -->
+          <path d="M 509 200 L 509 233 L 298 233 L 298 210" fill="none" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#arrD3)" />
+          <text x="404" y="249" text-anchor="middle" fill="var(--danger)" font-size="10.8" font-weight="700">다른 테스트 미통과 또는 [아직] 피드백 시 실패 채널 노드 B 루프로만 부분 회귀</text>
+        </svg>
+        <div class="diagram-caption">그림 3. 하네스 보호막 위에서 교차 검수 루프와 실패 채널 부분 회귀 그래프가 결합된 주차 ADAS 검증 흐름</div>
+      </div>
+
+      <div class="idea-list">
+        <article class="idea-card-wide">
+          <div class="card-kicker">IDEA 01 • 루프 (교차 모델 검수 + 최대 3회 종료)</div>
+          <h3>MPA/MRA 저조도 Relocalization 패치는 작성 AI와 검수 AI 루프로 먼저 거른다</h3>
+          <p>패치를 짠 AI가 자기 코드를 평가하면 경계 조건을 놓친다. 단계마다 별도 검수 AI가 특징점 오매칭과 다른 테스트 회귀 위험을 교차 점검하는 루프를 돌린 뒤 통과본만 연구원에게 올린다.</p>
+          <div class="idea-example">
+            <strong>실전 적용 포인트</strong>
+            <ul>
+              <li>예시: 저조도 성공률 95% 이상, 반복 기둥 테스트 회귀 0건을 루프 성공 기준으로 고정한다.</li>
+              <li>3회 안에 기준을 못 넘기면 자동 중단하고 실패 프레임과 원인 후보를 요약해 연구원에게 넘긴다.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="idea-card-wide violet">
+          <div class="card-kicker">IDEA 02 • 루프 (실차 평가자 2버튼 피드백 루프)</div>
+          <h3>실차 평가 이슈는 [해결됨 / 아직] 버튼으로 담당자가 직접 루프를 닫는다</h3>
+          <p>차량 시험 담당자가 바쁜 알고리즘 담당자 눈치를 보느라 작은 주행 이상을 넘기는 병목이 생긴다. 이슈 접수 시 AI가 1차 분석·패치 후 알림을 보내고, 담당자가 <code>[해결됨]</code>을 눌러야 종료한다.</p>
+          <div class="idea-example">
+            <strong>실전 적용 포인트</strong>
+            <ul>
+              <li>담당자가 <code>[아직]</code>을 누르고 "경사로 진입 시 맵 드리프트 잔존"만 남기면 루프가 피드백을 받아 재수정한다.</li>
+              <li>매주 반복하는 OEM 조건별 비교 리포트도 숫자 검산 루프(최대 2회) 통과 후 최종본만 올린다.</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="idea-card-wide green">
+          <div class="card-kicker">IDEA 03 • 그래프 (BEV World Map 채널별 부분 회귀)</div>
+          <h3>BEV Semantic SLAM World Map 검증 실패 시 오차 채널 노드만 되돌린다</h3>
+          <p>주차공간, 동적/정적 객체, Freespace를 합쳐 World Map을 갱신할 때 한 채널만 틀어질 수 있다. 그래프 공유 상태에 실패 채널을 기록해 문제가 난 담당 노드만 부분 재실행한다.</p>
+          <div class="idea-example">
+            <strong>실전 적용 포인트</strong>
+            <ul>
+              <li>예시: 혼잡 주차장 동적 차량 잔상만 실패하면 주차공간·Freespace 결과는 유지하고 객체 필터 노드만 되돌린다.</li>
+              <li>정량 통과율 계산은 일반 코드 노드가 100% 확정 처리하고, 최종 배포 직전에 연구원 승인 노드를 둔다.</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+
+      <details class="accordion">
+        <summary>도입 전 반드시 점검할 주의 사항 (Trade-offs &amp; Risks)</summary>
+        <div class="accordion-body">
+          <div class="risk-card">
+            <strong>리스크 1. 단순 작업까지 그래프로 과잉 설계하는 문제</strong>
+            논문 1편 요약이나 단건 주행 로그 탐색에 루프와 그래프를 붙이면 설계 비용이 작업 시간을 넘는다. 반복 검수 핑퐁이 확인되면 루프를, 다단계 부분 회귀가 필요할 때만 그래프를 도입한다.
+          </div>
+          <div class="risk-card">
+            <strong>리스크 2. 종료 조건이 빠진 루프의 무한 반복과 비용 폭주</strong>
+            "통과할 때까지 고쳐"라고만 두면 같은 오류를 수십 번 반복한다. 최대 시도 횟수(예: 2~5회)와 자동 중단 보고 규칙을 반드시 코드로 고정한다.
+          </div>
+          <div class="risk-card">
+            <strong>리스크 3. 공유 상태(State) 스키마 부실로 인한 노드 간 맥락 단절</strong>
+            앞 노드가 자유 문장만 넘기면 다음 노드가 오류 프레임 번호나 통과율 수치를 빠뜨린다. 노드 경계에는 필수 키가 정해진 JSON 상태 객체만 전달한다.
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== SECTION 06: 10분 실험 체크리스트 + 용어 사전 + 참고 근거 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2 class="sec-title">이번 주 10분 실험 체크리스트 &amp; 참고 근거</h2>
+      </div>
+
+      <div class="check-progress-wrap" id="checkProgressWrap">
+        <div class="check-progress-head">
+          <span id="checkStatus">완료: 0 / 5 (0%)</span>
+          <span id="checkBadge">하네스 다음 단계(루프·그래프)를 1개씩 실험한다</span>
+        </div>
+        <div class="check-bar-track"><div class="check-bar-fill" id="checkBarFill"></div></div>
+      </div>
+
+      <ul class="checklist" id="actionChecklist">
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="item-1" />
+            <span>현재 쓰는 하네스 작업 중 내가 가장 자주 "다시 고쳐"를 입력하는 반복 업무 1개를 고른다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="item-2" />
+            <span>고른 업무에 대해 정량 성공 기준, 독립 검수자, 최대 3회 종료 조건을 5줄로 적는다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="item-3" />
+            <span>작성 AI가 만든 패치를 다른 모델(또는 분리된 검수 세션)로 교차 검수하는 루프를 1회 시험한다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="item-4" />
+            <span>반복 실차 검증 흐름을 노드 4칸(일반 코드 · AI 루프 · 회귀 엣지 · 사람 승인)으로 그려 본다.</span>
+          </label>
+        </li>
+        <li>
+          <label class="check-item">
+            <input type="checkbox" data-check-id="item-5" />
+            <span>회귀 실패 시 처음이 아니라 문제 노드만 되돌릴 공유 상태(<code>failed_channel</code>, <code>retry_count</code>) 키를 정한다.</span>
+          </label>
+        </li>
+      </ul>
+
+      <dl class="glossary-grid">
+        <div class="glossary-item">
+          <dt>하네스 엔지니어링 (기반)</dt>
+          <dd>도구·DB 연결, 매뉴얼(<code>AGENTS.md</code>), 차단 훅(Hook)으로 AI가 규칙을 어길 수 없는 환경을 만드는 3단계다.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>루프 엔지니어링</dt>
+          <dd>작업→검증→수정을 정량 기준 통과까지 자동 반복해 사람의 수동 검수 핑퐁을 줄이는 4단계다.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>루프 3대 조건</dt>
+          <dd>루프 폭주와 오방향 수정을 막는 필수 규칙: ① 정량 성공 기준 ② 독립 검수자 ③ 최대 N회 종료 조건.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>그래프 엔지니어링</dt>
+          <dd>AI, 일반 프로그램, 사람 승인을 경로로 엮어 순서·조건 분기·부분 회귀를 설계하는 5단계다.</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>노드 · 엣지 · 상태</dt>
+          <dd>그래프 3요소: 개별 작업 단위(노드), 조건 이동 경로(엣지), 단계 간 공유 데이터(상태).</dd>
+        </div>
+        <div class="glossary-item">
+          <dt>부분 회귀 (Partial Rollback)</dt>
+          <dd>중간 오류 발생 시 전체를 처음부터 다시 돌리지 않고 실패 원인이 있는 특정 노드로만 되돌리는 기법이다.</dd>
+        </div>
+      </dl>
+
+      <div class="ref-box">
+        <strong>참고 근거 및 실전 해설 영상</strong>
+        <p>
+          <strong>원문 영상:</strong> 하네스·루프·그래프 엔지니어링? | 비개발자도 20분안에 완벽히 이해하기 — 에알남, AI 쉽게 알려주는 남자 (22:03, 2026-11-04, 한국어 자막 기반 분석)<br />
+          <strong>핵심 근거 포인트:</strong> 하네스(<code>CLAUDE.md</code> vs 훅) 이후의 병목, 루프 3대 조건(기준·교차 모델 검수·종료), <code>[해결됨/아직]</code> 피드백 루프, 그래프 3요소(노드·엣지·상태)와 AI+일반코드+사람 결합.
+        </p>
+        <div class="ts-row">
+          <a class="ts-chip" href="https://youtu.be/uKbw2Lfn3wI" target="_blank" rel="noopener">▶ 원문 영상 전체</a>
+          <a class="ts-chip" href="https://youtu.be/uKbw2Lfn3wI?t=291" target="_blank" rel="noopener">04:51 하네스·훅(출발선)</a>
+          <a class="ts-chip" href="https://youtu.be/uKbw2Lfn3wI?t=564" target="_blank" rel="noopener">09:24 루프 엔지니어링·3대 조건</a>
+          <a class="ts-chip" href="https://youtu.be/uKbw2Lfn3wI?t=837" target="_blank" rel="noopener">13:57 [해결됨/아직] 실전 루프</a>
+          <a class="ts-chip" href="https://youtu.be/uKbw2Lfn3wI?t=947" target="_blank" rel="noopener">15:47 그래프 엔지니어링·3요소</a>
+          <a class="ts-chip" href="https://youtu.be/uKbw2Lfn3wI?t=1213" target="_blank" rel="noopener">20:13 그래프 안의 루프 결합</a>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>ASD-STE100 규격 • 연구원 업무 프로세스 개선 브리핑</span>
+      <a class="nav-back" href="../index.html">전체 아카이브 보기 →</a>
+    </footer>
+  </main>
+
+  <div class="term-sheet" id="termSheet" role="dialog" aria-live="polite" aria-hidden="true">
+    <div class="term-sheet-head">
+      <strong id="termSheetTitle">용어</strong>
+      <button type="button" class="term-sheet-close" id="termSheetClose">닫기</button>
+    </div>
+    <p id="termSheetDef"></p>
+  </div>
+
+  <div class="toast" id="toast">복사했습니다.</div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const issueId = document.body.getAttribute("data-issue-id") || "issue-06";
+
+      // 1. 상단 읽기 진행률 바
+      const progressBar = document.getElementById("progressBar");
+      function updateProgress() {
+        const scrollTop = window.scrollY || root.scrollTop;
+        const docHeight = root.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. 다크/라이트 테마
+      const themeBtn = document.getElementById("themeToggle");
+      function setTheme(theme) {
+        if (theme === "dark") {
+          root.setAttribute("data-theme", "dark");
+          themeBtn.textContent = "라이트";
+        } else {
+          root.removeAttribute("data-theme");
+          themeBtn.textContent = "다크";
+        }
+        try { localStorage.setItem("ai_newsletter_theme", theme); } catch (e) {}
+      }
+      try { if (localStorage.getItem("ai_newsletter_theme") === "dark") setTheme("dark"); } catch (e) {}
+      themeBtn.addEventListener("click", function () {
+        setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      // 3. 글자 크기 조절
+      let fontScale = 1;
+      function applyFontScale() { root.style.setProperty("--font-scale", fontScale.toFixed(2)); }
+      document.getElementById("fontDec").addEventListener("click", function () {
+        fontScale = Math.max(0.85, fontScale - 0.08);
+        applyFontScale();
+      });
+      document.getElementById("fontInc").addEventListener("click", function () {
+        fontScale = Math.min(1.25, fontScale + 0.08);
+        applyFontScale();
+      });
+
+      // 4. 토스트 & 클립보드 복사
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+      }
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg);
+          }).catch(function () {
+            showToast("직접 선택해 복사하세요.");
+          });
+        } else {
+          showToast("직접 선택해 복사하세요.");
+        }
+      }
+      document.getElementById("copyLinkBtn").addEventListener("click", function () {
+        copyText(window.location.href, "현재 페이지 링크를 복사했습니다.");
+      });
+      document.querySelectorAll(".copy-code-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const pre = btn.parentElement.querySelector("pre");
+          if (pre) copyText(pre.textContent.trim(), "플레이북 내용을 복사했습니다.");
+        });
+      });
+
+      // 5. HERO 3단 도약 스위치 (하네스 -> 루프 -> 그래프)
+      const leapData = {
+        harness: {
+          solve: "도구·DB 연결, 매뉴얼(AGENTS.md), 강제 훅(Hook)으로 AI가 규칙을 어기지 못하게 막는다.",
+          key: "남은 병목: 작업 완료 여부 검수와 오류 재지시를 여전히 사람이 매번 반복한다.",
+          pct: 40,
+          color: "#a78bfa",
+          label: "사람의 반복 재지시 감소 효과: 40% (안전 확보, 검수 핑퐁 잔존)"
+        },
+        loop: {
+          solve: "작업 → 독립 검수 → 수정 → 재검증을 정량 기준 통과까지 자동 반복해 완성본만 보고한다.",
+          key: "① 정량 성공 기준 ② 독립 검수자(교차 모델) ③ 최대 N회 종료 조건 3가지를 반드시 묶는다.",
+          pct: 75,
+          color: "#fbbf24",
+          label: "사람의 반복 재지시 감소 효과: 75% (단일 작업 자가 검증 완료)"
+        },
+        graph: {
+          solve: "AI + 일반 코드 + 사람 승인을 노드·엣지·상태로 엮어 실패한 노드만 부분 회귀한다.",
+          key: "모든 일을 AI에 맡기지 않고 정량 검사는 일반 코드로, 최종 확정은 연구원 승인 노드로 배치한다.",
+          pct: 92,
+          color: "#34d399",
+          label: "사람의 반복 재지시 감소 효과: 92% (핵심 승인 의사결정에만 집중)"
+        }
+      };
+      const leapBtns = Array.from(document.querySelectorAll(".leap-btn"));
+      leapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const k = btn.getAttribute("data-leap");
+          const item = leapData[k];
+          if (!item) return;
+          leapBtns.forEach(function (b) {
+            const on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          document.getElementById("lpSolve").textContent = item.solve;
+          document.getElementById("lpKey").textContent = item.key;
+          document.getElementById("lpMeterLabel").textContent = item.label;
+          const fill = document.getElementById("lpFill");
+          fill.style.width = item.pct + "%";
+          fill.style.background = item.color;
+        });
+      });
+
+      // 6. SECTION 01 하네스 vs 루프 vs 그래프 실행 시뮬레이터
+      let simMode = "harness";
+      const simBox = document.getElementById("beyondSim");
+      const modeBtns = Array.from(document.querySelectorAll(".mode-btn"));
+      const simRunBtn = document.getElementById("simRunBtn");
+      const kpiRetry = document.getElementById("kpiRetry");
+      const kpiScope = document.getElementById("kpiScope");
+      const kpiDone = document.getElementById("kpiDone");
+      const simLog = document.getElementById("simLog");
+
+      function setSimMode(mode) {
+        simMode = mode;
+        modeBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-mode") === mode); });
+        simBox.classList.remove("is-danger", "is-warn", "is-ok", "is-shake");
+        if (mode === "harness") {
+          kpiRetry.className = "kpi-val danger"; kpiRetry.textContent = "4회+ (수동 검수 핑퐁)";
+          kpiScope.className = "kpi-val danger"; kpiScope.textContent = "전체 처음부터 재실행";
+          kpiDone.className = "kpi-val warn"; kpiDone.textContent = "AI 선언 후 수동 확인";
+          simLog.innerHTML = '<div class="log-line t-info">[대기] 3단계 하네스만 적용 — 실행 버튼을 눌러 하네스 이후 남는 벽을 확인한다.</div>';
+        } else if (mode === "loop") {
+          kpiRetry.className = "kpi-val ok"; kpiRetry.textContent = "0회 (자동 교차 검수)";
+          kpiScope.className = "kpi-val warn"; kpiScope.textContent = "복합 단계 전체 반복";
+          kpiDone.className = "kpi-val ok"; kpiDone.textContent = "정량 기준 + 담당자 확정";
+          simLog.innerHTML = '<div class="log-line t-info">[대기] 4단계 루프 추가 — 실행 버튼을 눌러 자가 검증 반복과 복합 업무 한계를 확인한다.</div>';
+        } else {
+          kpiRetry.className = "kpi-val ok"; kpiRetry.textContent = "0회 (최종 승인 1회)";
+          kpiScope.className = "kpi-val ok"; kpiScope.textContent = "실패 채널만 부분 회귀";
+          kpiDone.className = "kpi-val ok"; kpiDone.textContent = "코드 엣지 + [해결됨/아직]";
+          simLog.innerHTML = '<div class="log-line t-info">[대기] 5단계 그래프 결합 — 실행 버튼을 눌러 부분 회귀와 일반 코드 분기를 확인한다.</div>';
+        }
+      }
+      modeBtns.forEach(function (b) { b.addEventListener("click", function () { setSimMode(b.getAttribute("data-mode")); }); });
+
+      simRunBtn.addEventListener("click", function () {
+        simBox.classList.remove("is-danger", "is-warn", "is-ok", "is-shake");
+        void simBox.offsetWidth;
+        if (simMode === "harness") {
+          simBox.classList.add("is-danger", "is-shake");
+          simLog.innerHTML =
+            '<div class="log-line t-info">[하네스] 🛡 훅으로 원본 기준 맵 보호 완료 → 1차 패치 생성 후 "완벽히 고쳤습니다" 보고.</div>'
+            + '<div class="log-line t-err">[연구원 수동 검수] ✗ 혼잡 주차장 동적 객체 잔상 회귀 발견 → 사람이 직접 원인 적고 재지시 #1</div>'
+            + '<div class="log-line t-err">[연구원 수동 검수] ✗ 수정했더니 이번엔 경사로 테스트 실패 → 또 사람이 확인하고 재지시 #2</div>'
+            + '<div class="log-line t-warn">[한계] 하네스로 안전은 지켰지만, 검수·재지시 핑퐁을 사람이 대신 돌리고 있다.</div>';
+        } else if (simMode === "loop") {
+          simBox.classList.add("is-warn");
+          simLog.innerHTML =
+            '<div class="log-line t-info">[루프 1회차] 작성 AI 패치 → 독립 검수 AI가 동적 객체 필터 누락 지적 → 자동 수정 진입</div>'
+            + '<div class="log-line t-ok">[루프 2회차] ✓ 저조도 96% 통과 · 교차 검수 통과 (사람 재지시 0회!)</div>'
+            + '<div class="log-line t-warn">[남은 비효율] 동적 객체 1개만 고쳤는데 로그 파싱·주차공간·Freespace까지 묶여 처음부터 다시 돌았다.</div>'
+            + '<div class="log-line t-info">→ 복합 채널이 얽히면 실패 노드만 되돌리는 5단계 그래프로 확장한다.</div>';
+        } else {
+          simBox.classList.add("is-ok");
+          simLog.innerHTML =
+            '<div class="log-line t-info">[노드 A • 일반 코드] 주행 로그 파싱 완료 → state.failed_channel = "bev_dynamic" 기록</div>'
+            + '<div class="log-line t-info">[노드 B • 내포 루프] 동적 객체 필터 노드만 교차 검수 루프(2회) 수행 (주차공간·Freespace 재계산 생략)</div>'
+            + '<div class="log-line t-ok">[노드 C • 코드 엣지] ✓ 다른 테스트 10종 통과율 97% (임계치 95% 초과) → 승인 노드로 분기</div>'
+            + '<div class="log-line t-ok">[노드 D • 연구원 확정] 최종 근거 표 도착 → [해결됨] 클릭 시 이슈 완료 &amp; OEM 리포트 생성.</div>';
+        }
+      });
+
+      // 7. SECTION 02 Step-through + SVG 양방향 연동
+      document.querySelectorAll(".stepper").forEach(function (stepper) {
+        const key = stepper.getAttribute("data-stepper");
+        const tabs = Array.from(stepper.querySelectorAll(".step-tab"));
+        const panels = Array.from(stepper.querySelectorAll(".step-panel"));
+        const prevBtn = stepper.querySelector('[data-action="prev"]');
+        const nextBtn = stepper.querySelector('[data-action="next"]');
+        const counter = stepper.querySelector('[data-role="counter"]');
+        const svg = document.querySelector('svg[data-stepper-svg="' + key + '"]');
+        const svgNodes = svg ? Array.from(svg.querySelectorAll(".svg-node[data-step]")) : [];
+
+        let currentIndex = 0;
+        function renderStep(idx) {
+          currentIndex = Math.max(0, Math.min(tabs.length - 1, idx));
+          const activeStep = tabs[currentIndex].getAttribute("data-step");
+          tabs.forEach(function (t, i) { t.classList.toggle("active", i === currentIndex); });
+          panels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-step") === activeStep); });
+          if (counter) counter.textContent = (currentIndex + 1) + " / " + tabs.length;
+          if (prevBtn) prevBtn.disabled = currentIndex === 0;
+          if (nextBtn) nextBtn.disabled = currentIndex === tabs.length - 1;
+          svgNodes.forEach(function (node) {
+            const match = node.getAttribute("data-step") === activeStep;
+            node.classList.toggle("is-active", match);
+            node.classList.toggle("is-dimmed", !match);
+          });
+        }
+        tabs.forEach(function (tab, idx) { tab.addEventListener("click", function () { renderStep(idx); }); });
+        svgNodes.forEach(function (node) {
+          node.addEventListener("click", function () {
+            const stepVal = node.getAttribute("data-step");
+            const targetIdx = tabs.findIndex(function (t) { return t.getAttribute("data-step") === stepVal; });
+            if (targetIdx >= 0) renderStep(targetIdx);
+          });
+        });
+        if (prevBtn) prevBtn.addEventListener("click", function () { renderStep(currentIndex - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { renderStep(currentIndex + 1); });
+        if (tabs.length > 0) renderStep(0);
+      });
+
+      // 8. SECTION 03 탭 전환 & 루프 3대 조건 검사기
+      document.querySelectorAll("[data-tab-group]").forEach(function (group) {
+        const btns = Array.from(group.querySelectorAll(".tab-btn"));
+        const panes = Array.from(group.querySelectorAll(".tab-pane"));
+        btns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const target = btn.getAttribute("data-tab");
+            btns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+            panes.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-tab") === target); });
+          });
+        });
+      });
+
+      const loopInputs = Array.from(document.querySelectorAll("#loopChecks input[type='checkbox']"));
+      const loopVerdict = document.getElementById("loopVerdict");
+      function updateLoopChecker() {
+        const state = {};
+        loopInputs.forEach(function (inp) {
+          const key = inp.getAttribute("data-cond");
+          state[key] = inp.checked;
+          const wrap = inp.closest(".loop-toggle");
+          if (wrap) wrap.classList.toggle("off", !inp.checked);
+        });
+        const issues = [];
+        if (!state.criteria) issues.push("① 성공 기준이 모호해 AI가 엉뚱한 방향으로 반복 수정한다.");
+        if (!state.verifier) issues.push("② 작성 AI가 자기 결과를 직접 평가해 결함을 놓치고 통과시킨다.");
+        if (!state.stop) issues.push("③ 종료 조건이 없어 같은 오류에서 무한 반복하며 토큰을 소모한다.");
+
+        if (issues.length === 0) {
+          loopVerdict.className = "loop-verdict";
+          loopVerdict.innerHTML = "<strong>정상 루프 설계:</strong> 정량 기준 통과 시 종료하고, 교차 검수자가 결함을 잡으며, 최대 N회 실패 시 중단 후 연구원에게 보고한다.";
+        } else {
+          loopVerdict.className = "loop-verdict fail";
+          loopVerdict.innerHTML = "<strong>루프 붕괴 경고:</strong><br/>" + issues.join("<br/>");
+        }
+      }
+      loopInputs.forEach(function (inp) { inp.addEventListener("change", updateLoopChecker); });
+      updateLoopChecker();
+
+      // 9. SECTION 04 병목 -> 루프/그래프 맞춤 플레이북 빌더
+      const bpData = {
+        cross: {
+          banner: "권장 도약: 4단계 루프 — 작성 AI와 검수 AI를 교차시키고 최대 3회 종료 조건을 건다.",
+          code: `[교차 검수 루프 초안]
+- 작성자(Generator): 실차 이슈 분석 및 파라미터·로직 패치 생성
+- 검수자(Verifier): 별도 모델(또는 컨텍스트 격리 서브 에이전트)이 Diff와 회귀 로그만 감사
+- 성공 기준: 대상 테스트 >= 95% AND 다른 테스트 10종 회귀 0건
+- 종료 조건: 통과 시 종료, 3회 실패 시 중단 후 실패 프레임 요약 보고`
+        },
+        confirm: {
+          banner: "권장 도약: 4단계 루프 확장 — AI 선언이 아니라 담당자 [해결됨/아직] 버튼으로 루프를 닫는다.",
+          code: `[연구원 2버튼 피드백 루프 초안]
+- 자동 검증 통과 -> 실차 이슈 접수 연구원에게 결과 표와 [해결됨] / [아직] 선택 알림 발송
+- [해결됨] 선택 -> 상태 CLOSED 확정, 기준 리포트 아카이브 저장
+- [아직] 선택   -> 남은 주행 증상 1줄 입력 -> 상태에 추가 후 수정 루프 자동 재실행 (최대 2회)`
+        },
+        partial: {
+          banner: "권장 도약: 5단계 그래프 — 공유 상태에 실패 채널을 기록해 해당 노드만 부분 회귀한다.",
+          code: `[부분 회귀 그래프 초안]
+- 공유 상태(State): {issue_id, failed_channel, pass_rate, retry_count}
+- 엣지 분기 규칙:
+  - pass_rate >= 0.95 -> 연구원 최종 승인 노드로 이동
+  - retry_count >= 3  -> 무한 반복 차단 후 팀 리뷰 에스컬레이션
+  - 그 외 실패        -> 처음이 아니라 failed_channel 담당 분석 노드로만 되돌림`
+        },
+        hybrid: {
+          banner: "권장 도약: 5단계 그래프 — 정량 검산은 일반 코드 노드에, 추론만 AI 노드에 배치한다.",
+          code: `[AI + 일반 코드 + 사람 혼합 그래프 초안]
+- 노드 1 (일반 코드): 실차 로그 타임스탬프 정렬 및 성공률 숫자 검산 (LLM 호출 0회)
+- 노드 2 (AI 루프):   이상 프레임 원인 해석 및 패치 후보 교차 검수 (최대 3회)
+- 노드 3 (일반 코드): 다른 테스트 10종 회귀 일괄 실행 및 임계치 판정
+- 노드 4 (사람 승인): OEM 송부 리포트 및 파라미터 반영 최종 승인`
+        }
+      };
+      const bpBtns = Array.from(document.querySelectorAll("#bpPills .bp-btn"));
+      const bpBanner = document.getElementById("bpBanner");
+      const bpCode = document.getElementById("bpCode");
+      function renderBp(key) {
+        const d = bpData[key];
+        if (!d) return;
+        bpBanner.textContent = d.banner;
+        bpCode.textContent = d.code;
+      }
+      bpBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          bpBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          renderBp(btn.getAttribute("data-pain"));
+        });
+      });
+      renderBp("cross");
+
+      // 10. 용어 바텀시트
+      const termSheet = document.getElementById("termSheet");
+      const termTitle = document.getElementById("termSheetTitle");
+      const termDef = document.getElementById("termSheetDef");
+      const termClose = document.getElementById("termSheetClose");
+
+      function closeTermSheet() {
+        termSheet.classList.remove("open");
+        termSheet.setAttribute("aria-hidden", "true");
+      }
+      document.querySelectorAll(".term-btn").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          termTitle.textContent = btn.getAttribute("data-term") || btn.textContent;
+          termDef.textContent = btn.getAttribute("data-def") || "";
+          termSheet.classList.add("open");
+          termSheet.setAttribute("aria-hidden", "false");
+        });
+      });
+      termClose.addEventListener("click", closeTermSheet);
+      document.addEventListener("click", function (e) {
+        if (termSheet.classList.contains("open") && !termSheet.contains(e.target)) closeTermSheet();
+      });
+
+      // 11. 10분 실험 체크리스트 + 진행률 바 + localStorage
+      const checkboxes = Array.from(document.querySelectorAll('#actionChecklist input[type="checkbox"]'));
+      const statusEl = document.getElementById("checkStatus");
+      const badgeEl = document.getElementById("checkBadge");
+      const barFill = document.getElementById("checkBarFill");
+      const progressWrap = document.getElementById("checkProgressWrap");
+      const storageKey = "ai_newsletter_checks_" + issueId;
+
+      function loadChecks() {
+        try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (e) { return {}; }
+      }
+      function saveChecks(state) {
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {}
+      }
+      function updateCheckUI() {
+        const total = checkboxes.length;
+        const doneCount = checkboxes.filter(function (cb) { return cb.checked; }).length;
+        const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+        checkboxes.forEach(function (cb) {
+          const item = cb.closest(".check-item");
+          if (item) item.classList.toggle("done", cb.checked);
+        });
+        if (statusEl) statusEl.textContent = "완료: " + doneCount + " / " + total + " (" + pct + "%)";
+        if (barFill) barFill.style.width = pct + "%";
+        if (progressWrap) progressWrap.classList.toggle("all-done", doneCount === total && total > 0);
+        if (badgeEl) {
+          badgeEl.textContent = doneCount === total && total > 0
+            ? "완료! 이제 하네스 위에 루프와 그래프를 올려 운영한다"
+            : doneCount > 0
+              ? "진행 중 — " + (total - doneCount) + "단계 남음"
+              : "하네스 다음 단계(루프·그래프)를 1개씩 실험한다";
+        }
+      }
+
+      const savedChecks = loadChecks();
+      checkboxes.forEach(function (cb) {
+        const id = cb.getAttribute("data-check-id");
+        if (id && savedChecks[id]) cb.checked = true;
+        cb.addEventListener("change", function () {
+          const state = loadChecks();
+          if (id) state[id] = cb.checked;
+          saveChecks(state);
+          updateCheckUI();
+        });
+      });
+      updateCheckUI();
+    })();
+  </script>
+</body>
+</html>
