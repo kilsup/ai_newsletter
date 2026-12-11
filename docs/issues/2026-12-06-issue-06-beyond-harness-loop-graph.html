@@ -1059,7 +1059,7 @@
         <article class="pain-card">
           <div class="card-kicker">WALL 02 • 단순 루프의 한계</div>
           <h3>복합 업무는 어디서 깨졌는지 못 찾고 처음부터 돈다</h3>
-          <p>로그 파싱, V-SLAM 분석, BEV World Map 갱신, 리포트가 얽히면 중간 실패 시 전체를 다시 돌리느라 시간과 토큰이 낭비된다.</p>
+          <p>로그 파싱, 측위 모듈 분석, BEV World Map 갱신, 리포트가 얽히면 중간 실패 시 전체를 다시 돌리느라 시간과 토큰이 낭비된다.</p>
         </article>
         <article class="pain-card">
           <div class="card-kicker">WALL 03 • 완료 기준의 함정</div>
@@ -1402,7 +1402,7 @@
               <td><strong>실차 연구 적용</strong></td>
               <td>원본 로그·기준 World Map 쓰기 차단</td>
               <td>저조도 패치 교차 검수 · 정량 리포트 검산</td>
-              <td>MPA/MRA · BEV 3채널 통합 회귀 파이프라인</td>
+              <td>측위 모듈 · BEV 3채널 통합 회귀 파이프라인</td>
             </tr>
           </tbody>
         </table>
@@ -1489,7 +1489,7 @@
             <pre><code># [5단계 그래프] 공유 상태(State) + 실패 노드 부분 회귀 (의사코드)
 state = {
     "issue_id": "PARKING-BEV-087",
-    "failed_channel": None,       # "vslam" | "bev_slot" | "bev_dynamic" | "bev_freespace"
+    "failed_channel": None,       # "loc" | "bev_slot" | "bev_dynamic" | "bev_freespace"
     "other_tests_pass_rate": 0.0,
     "retry_count": 0,
     "researcher_confirmed": False # [해결됨 / 아직] 최종 확정 플래그
@@ -1514,7 +1514,7 @@ def route_after_regression(state):
         <h2 class="sec-title">우리 팀 적용 시나리오 &amp; 도입 시 주의 사항</h2>
       </div>
       <p class="sec-intro">
-        주차 ADAS(MPA/MRA, BEV Semantic SLAM) 현장에서 하네스 위에 루프와 그래프를 얹는 실전 설계다.
+        주차 ADAS(Keypoint 측위 모듈, BEV Semantic SLAM) 현장에서 하네스 위에 루프와 그래프를 얹는 실전 설계다.
       </p>
 
       <!-- 도메인 특화 인라인 SVG #3 -->
@@ -1548,7 +1548,7 @@ def route_after_regression(state):
           <rect x="194" y="86" width="208" height="120" rx="11" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1.8" />
           <text x="298" y="106" text-anchor="middle" fill="var(--warn)" font-size="11" font-weight="800">노드 B (교차 검수 루프 • ≤3회)</text>
           <rect x="206" y="116" width="184" height="36" rx="7" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.2" />
-          <text x="298" y="138" text-anchor="middle" fill="var(--svg-text)" font-size="11.4" font-weight="700">V-SLAM / BEV 채널별 패치 작성</text>
+          <text x="298" y="138" text-anchor="middle" fill="var(--svg-text)" font-size="11.4" font-weight="700">측위 모듈 / BEV 채널별 패치 작성</text>
           <rect x="206" y="159" width="184" height="36" rx="7" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="1.2" />
           <text x="298" y="181" text-anchor="middle" fill="var(--svg-text)" font-size="11.4" font-weight="700">독립 검수 AI 크로스체크</text>
 
@@ -1580,7 +1580,7 @@ def route_after_regression(state):
       <div class="idea-list">
         <article class="idea-card-wide">
           <div class="card-kicker">IDEA 01 • 루프 (교차 모델 검수 + 최대 3회 종료)</div>
-          <h3>MPA/MRA 저조도 Relocalization 패치는 작성 AI와 검수 AI 루프로 먼저 거른다</h3>
+          <h3>주차 기능 저조도 Relocalization 패치는 작성 AI와 검수 AI 루프로 먼저 거른다</h3>
           <p>패치를 짠 AI가 자기 코드를 평가하면 경계 조건을 놓친다. 단계마다 별도 검수 AI가 특징점 오매칭과 다른 테스트 회귀 위험을 교차 점검하는 루프를 돌린 뒤 통과본만 연구원에게 올린다.</p>
           <div class="idea-example">
             <strong>실전 적용 포인트</strong>

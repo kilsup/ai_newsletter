@@ -963,7 +963,7 @@
     }
     .q-card.open .q-detail { display: block; animation: fadeSlideUp 0.2s ease; }
 
-    /* ========== SECTION 05: BEV World Map 3계층 스택 + V-SLAM + 리스크 ========== */
+    /* ========== SECTION 05: BEV World Map 3계층 스택 + 측위 모듈 + 리스크 ========== */
     .bev-lab {
       display: grid;
       grid-template-columns: 1.15fr 1fr;
@@ -992,7 +992,7 @@
     .tier-title { font-weight: 800; font-size: 13.5px; display: block; margin-bottom: 3px; }
     .tier-desc { font-size: 12.6px; color: var(--muted); display: block; line-height: 1.48; }
 
-    /* V-SLAM 우선순위 게이트 바 */
+    /* 측위 모듈 우선순위 게이트 바 */
     .priority-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -1880,7 +1880,7 @@
         <div class="builder-grid">
           <div class="field-group">
             <label class="field-label" for="pcId">정책 ID · 이름</label>
-            <input class="field-input" id="pcId" value="POL-VSLAM-012 저조도 지하주차장 매칭 완화" />
+            <input class="field-input" id="pcId" value="POL-LOC-012 저조도 지하주차장 매칭 완화" />
           </div>
           <div class="field-group">
             <label class="field-label" for="pcPrio">우선순위 계층 (Priority)</label>
@@ -1892,7 +1892,7 @@
           </div>
           <div class="field-group full">
             <label class="field-label" for="pcScope">적용 범위 (Scope: 모듈·모드·환경 조건)</label>
-            <input class="field-input" id="pcScope" value="MPA/MRA Keypoint V-SLAM · 실내 지하주차장 · 조도 임계치 미만 &amp; 차속 10 km/h 미만" />
+            <input class="field-input" id="pcScope" value="주차 기능용 Keypoint 측위 모듈 · 실내 지하주차장 · 조도 임계치 미만 &amp; 차속 10 km/h 미만" />
           </div>
           <div class="field-group full">
             <label class="field-label" for="pcRule">정책 규칙 (Rule)</label>
@@ -1900,7 +1900,7 @@
           </div>
           <div class="field-group">
             <label class="field-label" for="pcConflict">충돌 점검 (Conflict Check)</label>
-            <input class="field-input" id="pcConflict" value="POL-VSLAM-004(반복 패턴 오매칭 0건)와 트레이드오프 → P0/P1 우선 유지" />
+            <input class="field-input" id="pcConflict" value="POL-LOC-004(반복 패턴 오매칭 0건)와 트레이드오프 → P0/P1 우선 유지" />
           </div>
           <div class="field-group">
             <label class="field-label" for="pcExpiry">근거 실차 시나리오 &amp; 폐기 조건</label>
@@ -1983,7 +1983,7 @@
         <h2 class="sec-title">우리 팀 적용 시나리오 &amp; 도입 시 주의 사항</h2>
       </div>
       <p class="sec-intro">
-        기존 <strong>MPA/MRA Keypoint V-SLAM</strong> 유지·고도화와 차기 <strong>BEV Semantic SLAM &amp; World Map</strong> 구축에서 정책 계층을 먼저 세우면 실차 이슈 대응 구조가 달라진다.
+        기존 <strong>주차 기능용 Keypoint 측위 모듈</strong> 유지·고도화와 차기 <strong>BEV Semantic SLAM &amp; World Map</strong> 구축에서 정책 계층을 먼저 세우면 실차 이슈 대응 구조가 달라진다.
       </p>
 
       <!-- BEV World Map 3계층 인터랙티브 시각화 -->
@@ -2059,9 +2059,9 @@
         </div>
       </div>
 
-      <!-- MPA/MRA V-SLAM 우선순위 게이트 -->
+      <!-- 주차 기능용 측위 모듈 우선순위 게이트 -->
       <div class="priority-box">
-        <h3>MPA/MRA Keypoint V-SLAM · 환경 조건별 우선순위 게이트</h3>
+        <h3>주차 기능용 Keypoint 측위 모듈 · 환경 조건별 우선순위 게이트</h3>
         <div class="prio-stack">
           <div class="prio-row">
             <span class="prio-badge p0">P0 불변식</span>
@@ -2539,11 +2539,11 @@
 
       const presets = {
         night: {
-          id: "POL-VSLAM-012 저조도 지하주차장 매칭 완화",
+          id: "POL-LOC-012 저조도 지하주차장 매칭 완화",
           prio: "P2 (특수 환경 최적화)",
-          scope: "MPA/MRA Keypoint V-SLAM · 실내 지하주차장 · 조도 임계치 미만 & 차속 10 km/h 미만",
+          scope: "주차 기능용 Keypoint 측위 모듈 · 실내 지하주차장 · 조도 임계치 미만 & 차속 10 km/h 미만",
           rule: "저조도 조건이 참이면 특징점 매칭 임계값을 1단계 완화한다. 단, 기하 검증 오매칭 상한선(P0)을 넘기면 즉시 기각한다.",
-          conflict: "POL-VSLAM-004(반복 패턴 오매칭 0건)와 트레이드오프 → P0/P1 우선 유지",
+          conflict: "POL-LOC-004(반복 패턴 오매칭 0건)와 트레이드오프 → P0/P1 우선 유지",
           expiry: "근거: B2 야간 Relocalization 로그 / 폐기: BEV Semantic SLAM 전환 완료 시"
         },
         bev: {

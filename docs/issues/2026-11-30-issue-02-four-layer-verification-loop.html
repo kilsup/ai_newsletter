@@ -1045,15 +1045,15 @@
         <span class="sec-num">05</span>
         <h2 class="sec-title">우리 팀에 응용할 프로세스 개선 아이디어 &amp; 주의 사항</h2>
       </div>
-      <p class="sec-intro">주차 ADAS(MPA/MRA Keypoint V-SLAM 및 차기 BEV Semantic SLAM)는 주행 로그와 정량 지표가 명확한 <strong>검증 가능 도메인</strong>이다. 아래 3가지부터 4계층 검증 환경을 구축한다.</p>
+      <p class="sec-intro">주차 ADAS(Keypoint 측위 모듈 및 차기 BEV Semantic SLAM)는 주행 로그와 정량 지표가 명확한 <strong>검증 가능 도메인</strong>이다. 아래 3가지부터 4계층 검증 환경을 구축한다.</p>
 
       <div class="idea-list">
         <article class="idea-card-wide">
-          <div class="card-kicker">IDEA 01 • MPA/MRA Keypoint V-SLAM 회귀 검증 하네스</div>
+          <div class="card-kicker">IDEA 01 • 주차 기능용 Keypoint 측위 모듈 회귀 검증 하네스</div>
           <h3>에이전트가 패치를 제출할 때 '1줄 주행 로그 벤치마크 결과표'를 자동 첨부한다</h3>
           <p>특징점 매칭이나 Relocalization 로직을 수정한 뒤 연구원이 수동으로 로그 몇 개만 확인하지 않는다. 대표 주행 로그 세트를 1줄 검증 명령으로 묶어 에이전트 스스로 전후 수치를 증명하게 만든다.</p>
           <div class="idea-example">
-            <strong>적용 예제 — [V-SLAM 패치 자동 검증 통과 기준]</strong>
+            <strong>적용 예제 — [측위 모듈 패치 자동 검증 통과 기준]</strong>
             <ul>
               <li><strong>실행 명령</strong>: 저조도·역광·반복 패턴 대표 주행 로그 30건을 헤드리스(Headless) 1줄 명령으로 일괄 실행한다.</li>
               <li><strong>통과 게이트</strong>: Relocalization 성공률 하락 <code>0%</code>, 평균 Pose 오차 상한 <code>&lt; 0.15m</code>, 프레임 처리 시간 증가 <code>&lt; 3%</code>.</li>

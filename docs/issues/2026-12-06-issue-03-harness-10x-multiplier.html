@@ -1914,17 +1914,17 @@
       </div>
       <div class="idea-list">
         <article class="idea-card-wide">
-          <div class="card-kicker">IDEA 01 • MPA/MRA Keypoint V-SLAM 실차 로그 진단 하네스</div>
+          <div class="card-kicker">IDEA 01 • 주차 기능용 Keypoint 측위 모듈 실차 로그 진단 하네스</div>
           <h3>거대 로그를 비싼 모델에 통째로 넘기지 않고 '파서 도구 + 진단 스킬'로 쪼갠다</h3>
-          <div class="pipe-row" aria-label="V-SLAM 진단 하네스 파이프라인">
+          <div class="pipe-row" aria-label="측위 모듈 진단 하네스 파이프라인">
             <span class="pipe-chip">실차 주행 로그</span><span class="pipe-arr">→</span>
             <span class="pipe-chip tool">도구: 이상 프레임 Python 파서</span><span class="pipe-arr">→</span>
-            <span class="pipe-chip skill">스킬: vslam-reloc-triage</span><span class="pipe-arr">→</span>
+            <span class="pipe-chip skill">스킬: loc-reloc-triage</span><span class="pipe-arr">→</span>
             <span class="pipe-chip skill">Sonnet 100점 리포트</span>
           </div>
           <p>저조도·역광·반복 패턴 구간의 Relocalization 실패를 분석할 때 최상위 모델로 로그를 통째로 읽히면 토큰만 소모한다. 이상 프레임만 추출하는 스크립트(도구)와 원인 분류 기준(스킬)을 묶으면 낮은 모델도 100점 원인 리포트를 뽑는다.</p>
           <div class="idea-example">
-            <strong>하네스 구성 예시 — [vslam-reloc-triage]</strong>
+            <strong>하네스 구성 예시 — [loc-reloc-triage]</strong>
             <ul>
               <li><strong>전용 도구</strong>: 특징점 매칭 수 급감 구간과 Pose 오차 스파이크를 JSON으로 자르는 경량 Python 파서.</li>
               <li><strong>스킬 분리</strong>: <code>extract-failure-window</code>(구간 추출) → <code>classify-mismatch-cause</code>(원인 분류).</li>

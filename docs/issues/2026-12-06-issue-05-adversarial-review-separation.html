@@ -833,7 +833,7 @@
 
       <div class="prompt-box">
         <div class="chip-row" id="promptChips">
-          <button type="button" class="opt-chip active" data-p="vslam">MPA/MRA Keypoint V-SLAM용</button>
+          <button type="button" class="opt-chip active" data-p="loc">Keypoint 측위 모듈용</button>
           <button type="button" class="opt-chip" data-p="bev">BEV Semantic SLAM · World Map용</button>
           <button type="button" class="opt-chip" data-p="common">공통 C++ / Python 센서 처리용</button>
         </div>
@@ -879,12 +879,12 @@ cat tester_prompt.txt /tmp/patch.diff | ai-cli --no-history</code></pre>
         <h2 class="sec-title">우리 팀에 바로 써먹기 &amp; 딱 2가지 주의점</h2>
       </div>
       <p class="sec-intro">
-        기존 <strong>MPA/MRA V-SLAM</strong>과 차기 <strong>BEV World Map</strong> 작업에서
+        기존 <strong>주차 기능용 측위 모듈</strong>과 차기 <strong>BEV World Map</strong> 작업에서
         짠 놈이 놓치기 쉬운 결함을 시험 보는 놈이 어떻게 잡는지 탭으로 확인하라.
       </p>
 
       <div class="domain-tabs" role="tablist">
-        <button type="button" class="domain-tab active" data-domain="vslam">MPA/MRA Keypoint V-SLAM</button>
+        <button type="button" class="domain-tab active" data-domain="loc">주차 기능용 Keypoint 측위 모듈</button>
         <button type="button" class="domain-tab" data-domain="bev">BEV Semantic SLAM · World Map</button>
       </div>
 
@@ -1298,9 +1298,9 @@ cat tester_prompt.txt /tmp/patch.diff | ai-cli --no-history</code></pre>
 
       // 8. SECTION 04 바로 쓰는 시험관 프롬프트
       const prompts = {
-        vslam:
+        loc:
           "너는 이 코드를 처음 보는 '시험 전담 평가자'다.\n" +
-          "칭찬이나 변수명 제안은 하지 마라. 오직 아래 V-SLAM 코드를 망가뜨릴 입력값만 찾아라.\n\n" +
+          "칭찬이나 변수명 제안은 하지 마라. 오직 아래 측위 모듈 코드를 망가뜨릴 입력값만 찾아라.\n\n" +
           "집중 검사할 3가지:\n" +
           "1) 카메라·IMU 타임스탬프가 역전(dt <= 0)되거나 500ms 이상 끊길 때\n" +
           "2) 저조도에서 특징점·인라이어가 0개일 때 (0 나누기, NaN)\n" +
@@ -1334,14 +1334,14 @@ cat tester_prompt.txt /tmp/patch.diff | ai-cli --no-history</code></pre>
       promptChips.forEach(function (c) {
         c.addEventListener("click", function () { renderPrompt(c.getAttribute("data-p")); });
       });
-      renderPrompt("vslam");
+      renderPrompt("loc");
 
       // 9. SECTION 05 팀 도메인 그림 전환
       const domains = {
-        vslam: {
+        loc: {
           svg:
             '<rect x="8" y="8" width="744" height="159" rx="14" fill="var(--svg-bg)" stroke="var(--svg-border)" />' +
-            '<text x="24" y="32" fill="var(--accent)" font-size="12.5" font-weight="800">MPA/MRA Keypoint V-SLAM 적용 예</text>' +
+            '<text x="24" y="32" fill="var(--accent)" font-size="12.5" font-weight="800">주차 기능용 Keypoint 측위 모듈 적용 예</text>' +
             '<rect x="24" y="50" width="196" height="94" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="1.6" />' +
             '<text x="122" y="78" text-anchor="middle" fill="var(--svg-text)" font-size="13" font-weight="800">코드 짠 놈 (방 A)</text>' +
             '<text x="122" y="100" text-anchor="middle" fill="var(--svg-muted)" font-size="11.5">지하주차장 저조도</text>' +
@@ -1394,7 +1394,7 @@ cat tester_prompt.txt /tmp/patch.diff | ai-cli --no-history</code></pre>
       domainTabs.forEach(function (t) {
         t.addEventListener("click", function () { renderDomain(t.getAttribute("data-domain")); });
       });
-      renderDomain("vslam");
+      renderDomain("loc");
 
       // 10. 용어 바텀시트
       const termSheet = document.getElementById("termSheet");

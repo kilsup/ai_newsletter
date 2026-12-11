@@ -838,7 +838,7 @@
           <h3>이슈 처리가 끝나면 에이전트가 '이해 중심 완료 보고서'를 자동 생성한다</h3>
           <p>이슈 분석·수정·검증이 끝난 뒤 흩어진 주행 로그와 PR을 수동으로 정리하지 않는다. 작업 종료 시 고정 포맷 스킬을 호출해 리뷰어가 1분 안에 맥락을 파악할 보고서를 받는다.</p>
           <div class="idea-example">
-            <strong>적용 예제 — [이슈 #412 MPA 구간 Relocalization 실패 개선 리포트]</strong>
+            <strong>적용 예제 — [이슈 #412 주차 기능 구간 Relocalization 실패 개선 리포트]</strong>
             <ul>
               <li><strong>원인 요약 (ASD-STE100)</strong>: 지하주차장 반복 기둥 구간에서 Keypoint 오매칭이 늘어 Pose 오차가 0.8m를 초과한다. (출처: <code>keypoint_matcher.cpp:L218</code>)</li>
               <li><strong>수정 전/후 흐름도 (SVG)</strong>: 단순 디스크립터 매칭(Before)과 기하 검증·공시야 필터 추가(After)를 2단 블록으로 대비한다.</li>
@@ -852,7 +852,7 @@
           <h3>고객사 전달용 분석 결과를 '열어보면 바로 이해되는 HTML 1장'으로 분리 생성한다</h3>
           <p>내부 알고리즘 로그나 복잡한 CSV 대신 고객사 담당자가 별도 도구 없이 브라우저로 확인하는 전용 HTML 포맷을 둔다. 외부 CDN 없이 파일 1개로 완결해 메일이나 메신저에서도 깨지지 않는다.</p>
           <div class="idea-example">
-            <strong>적용 예제 — [고객사 송부용 MPA/MRA 주행 이슈 분석 리포트.html]</strong>
+            <strong>적용 예제 — [고객사 송부용 주차 기능 주행 이슈 분석 리포트.html]</strong>
             <ul>
               <li><strong>상단 30초 요약</strong>: 내부 구현 용어를 빼고 시험 주행 중 경로 이탈 현상과 패치 결과를 3문장으로 제시한다.</li>
               <li><strong>클릭형 주행 타임라인 SVG</strong>: 구간 진입 → 저조도 특징점 저하 → 보정 패치 적용 → 정상 추종 단계를 클릭해 구간별 수치만 확인한다.</li>
@@ -868,7 +868,7 @@
           <div class="idea-example">
             <strong>적용 예제 — [차기 과제: BEV 기반 Semantic SLAM &amp; World Map 3단계 학습 팩]</strong>
             <ul>
-              <li><strong>1단계 (입문 · 직관 확보)</strong>: 기존 Keypoint V-SLAM과 BEV 입력(주차공간·객체·Freespace) 기반 Semantic SLAM의 차이를 1장 비교도로 3분 안에 잡는다.</li>
+              <li><strong>1단계 (입문 · 직관 확보)</strong>: 기존 Keypoint 측위 모듈과 BEV 입력(주차공간·객체·Freespace) 기반 Semantic SLAM의 차이를 1장 비교도로 3분 안에 잡는다.</li>
               <li><strong>2단계 (구조 · 원리 파악)</strong>: BEV 인식 입력 → 데이터 연관(Association) → World Map 갱신·관리 흐름을 클릭형 Step-through SVG와 비교표로 확인한다.</li>
               <li><strong>3단계 (심화 · 실전 검증)</strong>: 동적 객체 필터링·맵 경량화 트레이드오프 표 + 핵심 5문항 객관식 퀴즈로 설계 전 이해 누락을 점검한다.</li>
             </ul>
