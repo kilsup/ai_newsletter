@@ -1,0 +1,2489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[AI Eng #07] CRS는 두루뭉실한데 개발은 중구난방? — 이슈를 풀 때마다 스펙을 쌓는 SDD</title>
+
+  <!-- 카카오톡 링크 공유 미리보기(Open Graph) 메타태그 -->
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="AI &amp; Engineering Research Brief" />
+  <meta property="og:url" content="https://kilsup.github.io/ai_newsletter/issues/2026-12-11-issue-07-spec-driven-development.html" />
+  <meta property="og:title" content="[AI Eng #07] CRS는 두루뭉실한데 개발은 중구난방? — 이슈를 풀 때마다 스펙을 쌓는 SDD" />
+  <meta property="og:description" content="CRS는 큰 방향만 정한다. 이슈를 풀 때마다 세부 스펙 1조항을 쌓는다. 연구원은 스펙을 정하고, 구현과 검증은 에이전트가 스펙으로 한다." />
+  <meta property="og:image" content="https://kilsup.github.io/ai_newsletter/assets/og-issue-07.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <!-- 아카이브 자동 색인용 메타태그 (update_index.py 파싱) -->
+  <meta name="newsletter-issue" content="07" />
+  <meta name="newsletter-date" content="2026-12-11" />
+  <meta name="newsletter-title" content="CRS는 두루뭉실한데 개발은 중구난방? — 이슈를 풀 때마다 스펙을 쌓는 스펙 주도 개발(SDD)" />
+  <meta name="newsletter-summary" content="이슈가 있어야 정의되고 개발자가 코딩하며 정하는 구조를 끝낸다. 이슈마다 세부 스펙 1조항을 쌓으면 연구원은 스펙 정의에 집중하고, 구현과 검증은 에이전트가 스펙으로 하는 실전 가이드." />
+  <meta name="newsletter-tags" content="Spec-Driven Development,CRS,Spec Accumulation,Agentic Engineering,Process Upgrade" />
+  <meta name="newsletter-sources" content="0" />
+
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --surface-3: #e8eef7;
+      --border: #dde5f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-2: #7c3aed;
+      --accent-soft: #eff6ff;
+      --accent-border: #bfdbfe;
+      --violet-soft: #f5f3ff;
+      --violet-border: #ddd6fe;
+      --ok: #059669;
+      --ok-bright: #10b981;
+      --ok-soft: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --warn: #d97706;
+      --warn-soft: #fffbeb;
+      --warn-border: #fde68a;
+      --danger: #dc2626;
+      --danger-bright: #ef4444;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+      --code-bg: #0b1120;
+      --code-text: #e2e8f0;
+      --svg-bg: #f8fafc;
+      --svg-box: #ffffff;
+      --svg-border: #cbd5e1;
+      --svg-text: #0f172a;
+      --svg-muted: #64748b;
+      --hero-bg: linear-gradient(135deg, #091124 0%, #1c143d 48%, #0a2d36 100%);
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+      --font-scale: 1;
+    }
+
+    [data-theme="dark"] {
+      --bg: #070d19;
+      --surface: #10192b;
+      --surface-2: #182438;
+      --surface-3: #203049;
+      --border: #26364f;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-2: #a78bfa;
+      --accent-soft: rgba(96, 165, 250, 0.14);
+      --accent-border: rgba(96, 165, 250, 0.36);
+      --violet-soft: rgba(167, 139, 250, 0.15);
+      --violet-border: rgba(167, 139, 250, 0.38);
+      --ok: #34d399;
+      --ok-bright: #10b981;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.36);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.36);
+      --danger: #f87171;
+      --danger-bright: #ef4444;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --danger-border: rgba(248, 113, 113, 0.38);
+      --code-bg: #020617;
+      --code-text: #e2e8f0;
+      --svg-bg: #0b1426;
+      --svg-box: #162238;
+      --svg-border: #334763;
+      --svg-text: #f8fafc;
+      --svg-muted: #94a3b8;
+      --hero-bg: linear-gradient(135deg, #050915 0%, #140e2e 48%, #072028 100%);
+      --shadow: 0 12px 34px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: calc(15.5px * var(--font-scale));
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 목적 있는 모션 키프레임 */
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -28; }
+    }
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.38); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+    @keyframes pulseOk {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.38); }
+      50% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes shakeConflict {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+
+    /* 상단 읽기 진행률 바 */
+    .progress-track { position: fixed; top: 0; left: 0; width: 100%; height: 3.5px; z-index: 120; background: transparent; }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c3aed 0%, #f59e0b 50%, #10b981 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* 스티키 툴바 */
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: color-mix(in srgb, var(--bg) 86%, transparent);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .toolbar-inner {
+      max-width: 840px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .nav-back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+    }
+    .nav-back:hover { color: var(--accent); }
+    .tool-group { display: flex; align-items: center; gap: 6px; }
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 36px;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+    .tool-btn:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+
+    .container { max-width: 840px; margin: 0 auto; padding: 24px 16px 96px; }
+
+    /* ========== HERO: 하네스 다음 단계(루프·그래프) 3단 도약 스위치 ========== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      background: var(--hero-bg);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 20px 48px rgba(9, 16, 36, 0.28);
+      margin-bottom: 24px;
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 22px 22px;
+      pointer-events: none;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      top: -85px;
+      right: -75px;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.26) 0%, rgba(16, 185, 129, 0.2) 48%, transparent 72%);
+      pointer-events: none;
+    }
+    .hero > * { position: relative; z-index: 1; }
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.02em;
+    }
+    .pill-accent { background: rgba(139, 92, 246, 0.28); color: #ddd6fe; border: 1px solid rgba(196, 181, 253, 0.45); }
+    .pill-ste { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border: 1px solid rgba(110, 231, 183, 0.36); }
+    .hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(23px, 5vw, 32px);
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+    .hero h1 .hl { color: #6ee7b7; }
+    .hero-lead {
+      margin: 0 0 18px;
+      color: #cbd5e1;
+      font-size: calc(15.5px * var(--font-scale));
+    }
+
+    /* Hero 3단 도약 스위치 (하네스 -> 루프 -> 그래프) */
+    .leap-box {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .leap-base {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .leap-chip {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .leap-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .leap-btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.75);
+      color: #cbd5e1;
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 46px;
+      transition: all 0.16s ease;
+    }
+    .leap-btn:hover { border-color: #93c5fd; color: #ffffff; }
+    .leap-btn.active[data-leap="harness"] { background: rgba(139, 92, 246, 0.3); border-color: #a78bfa; color: #ffffff; }
+    .leap-btn.active[data-leap="loop"] { background: rgba(245, 158, 11, 0.28); border-color: #fbbf24; color: #ffffff; }
+    .leap-btn.active[data-leap="graph"] { background: rgba(16, 185, 129, 0.28); border-color: #34d399; color: #ffffff; }
+
+    .leap-detail {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .leap-card {
+      background: rgba(15, 23, 42, 0.74);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13.2px;
+      color: #e2e8f0;
+    }
+    .leap-card strong { display: block; font-size: 11.5px; margin-bottom: 4px; letter-spacing: 0.03em; }
+    .leap-card.solve strong { color: #6ee7b7; }
+    .leap-card.next strong { color: #fcd34d; }
+    .leap-meter {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.2px;
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+    .leap-track {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      overflow: hidden;
+    }
+    .leap-fill { height: 100%; border-radius: 999px; transition: width 0.26s ease, background 0.26s ease; }
+
+    .shift-banner {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 10px;
+    }
+    .shift-box { border-radius: 12px; padding: 12px 14px; font-size: 13.8px; line-height: 1.55; }
+    .shift-before { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.42); color: #fee2e2; }
+    .shift-after { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(52, 211, 153, 0.42); color: #d1fae5; }
+    .shift-tag { display: block; font-size: 11.5px; font-weight: 800; margin-bottom: 4px; letter-spacing: 0.04em; }
+    .shift-before .shift-tag { color: #fca5a5; }
+    .shift-after .shift-tag { color: #6ee7b7; }
+
+    /* ========== 공통 섹션 ========== */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px 22px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+    }
+    .sec-head { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+    .sec-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 7px;
+      flex-shrink: 0;
+    }
+    .sec-title { margin: 0; font-size: 19.5px; line-height: 1.35; letter-spacing: -0.015em; }
+    .sec-intro { margin: 0 0 16px; color: var(--muted); font-size: 14.5px; }
+
+    /* ========== SECTION 01: 하네스 vs 루프 vs 그래프 3단 실행 체감 시뮬레이터 ========== */
+    .sim-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .sim-box.is-danger { border-color: var(--danger); animation: pulseDanger 1.8s 2; }
+    .sim-box.is-warn { border-color: var(--warn); }
+    .sim-box.is-ok { border-color: var(--ok); animation: pulseOk 1.8s 2; }
+    .sim-box.is-shake { animation: shakeConflict 0.36s ease; }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .mode-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mode-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.8px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .mode-btn.active[data-mode="harness"] { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+    .mode-btn.active[data-mode="loop"] { background: var(--warn); border-color: var(--warn); color: #ffffff; }
+    .mode-btn.active[data-mode="graph"] { background: var(--ok); border-color: var(--ok); color: #ffffff; }
+
+    .sim-run-btn {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 10px;
+      padding: 9px 15px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .sim-run-btn:hover { opacity: 0.92; }
+
+    .sim-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 700; display: block; margin-bottom: 3px; }
+    .kpi-val { font-size: 16px; font-weight: 800; }
+    .kpi-val.danger { color: var(--danger); }
+    .kpi-val.ok { color: var(--ok); }
+    .kpi-val.warn { color: var(--warn); }
+
+    .sim-log {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 12px;
+      padding: 13px 15px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.6px;
+      line-height: 1.65;
+    }
+    .log-line { margin-bottom: 4px; animation: fadeSlideUp 0.18s ease; }
+    .log-line:last-child { margin-bottom: 0; }
+    .t-err { color: #fca5a5; font-weight: 700; }
+    .t-warn { color: #fcd34d; }
+    .t-ok { color: #6ee7b7; font-weight: 700; }
+    .t-info { color: #93c5fd; }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .pain-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--danger);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .card-kicker { font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; margin-bottom: 6px; }
+    .pain-card .card-kicker { color: var(--danger); }
+    .pain-card h3 { margin: 0 0 6px; font-size: 15px; line-height: 1.4; }
+    .pain-card p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    /* ========== SECTION 02: 하네스 -> 루프 -> 그래프 도약 SVG + Step-through ========== */
+    .diagram-box {
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .diagram-box svg { display: block; width: 100%; height: auto; min-width: 580px; }
+    .diagram-caption { margin-top: 8px; font-size: 12.5px; color: var(--muted); text-align: center; }
+
+    .flow-line { stroke-dasharray: 7 7; animation: dashFlow 1.4s linear infinite; }
+    .svg-node { cursor: pointer; transition: opacity 0.2s ease; }
+    .svg-node rect { transition: stroke 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease; }
+    .svg-node.is-dimmed { opacity: 0.4; }
+    .svg-node.is-active rect {
+      stroke: var(--accent) !important;
+      stroke-width: 3 !important;
+      fill: var(--accent-soft) !important;
+    }
+
+    .stepper { margin-top: 14px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .stepper-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .step-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .step-body { padding: 16px; }
+    .step-panel { display: none; animation: fadeSlideUp 0.2s ease; }
+    .step-panel.active { display: block; }
+    .step-panel h3 { margin: 0 0 8px; font-size: 16px; }
+    .step-panel p { margin: 0 0 10px; }
+    .ba-inline {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .ba-pill { padding: 10px 12px; border-radius: 10px; font-size: 13.5px; }
+    .ba-pill.before { background: var(--danger-soft); border: 1px solid var(--danger-border); }
+    .ba-pill.after { background: var(--ok-soft); border: 1px solid var(--ok-border); }
+    .ba-pill strong { display: block; font-size: 11.5px; margin-bottom: 3px; }
+    .ba-pill.before strong { color: var(--danger); }
+    .ba-pill.after strong { color: var(--ok); }
+    .stepper-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .step-ctrl {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+    .step-ctrl:disabled { opacity: 0.4; cursor: not-allowed; }
+    .step-counter { font-size: 12.5px; color: var(--muted); font-weight: 700; }
+
+    /* ========== SECTION 03: 루프 vs 그래프 심층 해부 탭 + 비교표 ========== */
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13.2px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .tab-pane {
+      display: none;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .tab-pane.active { display: block; }
+
+    .loop-checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .loop-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--ok);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .loop-toggle.off { border-color: var(--danger); background: var(--danger-soft); }
+    .loop-toggle input { width: 18px; height: 18px; accent-color: var(--ok); flex-shrink: 0; }
+    .loop-verdict {
+      background: var(--surface);
+      border-radius: 11px;
+      padding: 11px 14px;
+      font-size: 13.6px;
+      border-left: 4px solid var(--ok);
+    }
+    .loop-verdict.fail { border-left-color: var(--danger); background: var(--danger-soft); }
+
+    .tri-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+    .tri-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .tri-card strong { display: block; color: var(--accent); font-size: 14px; margin-bottom: 4px; }
+    .tri-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .vs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .vs-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+    }
+    .vs-card.warn-top { border-top: 3px solid var(--warn); }
+    .vs-card.ok-top { border-top: 3px solid var(--ok); }
+    .vs-card h4 { margin: 0 0 6px; font-size: 14.8px; }
+    .vs-card p { margin: 0 0 6px; font-size: 13.6px; color: var(--muted); }
+    .vs-card p:last-child { margin-bottom: 0; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; margin-top: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; min-width: 580px; }
+    th, td { text-align: left; padding: 11px 13px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--surface-2); font-weight: 800; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+    .badge-good, .badge-warn, .badge-violet {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11.8px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge-good { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-violet { background: var(--violet-soft); color: var(--accent-2); }
+
+    /* ========== SECTION 04: 루프·그래프 맞춤 플레이북 빌더 + 아코디언 ========== */
+    .builder-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .builder-pills {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .bp-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      min-height: 46px;
+    }
+    .bp-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .bp-banner {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ok);
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+    }
+
+    .accordion { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+    .accordion:last-child { margin-bottom: 0; }
+    .accordion summary {
+      padding: 14px 16px;
+      font-weight: 800;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface-2);
+      min-height: 48px;
+      font-size: 14.5px;
+    }
+    .accordion summary::-webkit-details-marker { display: none; }
+    .accordion summary::after { content: "+"; font-size: 18px; color: var(--accent); font-weight: 800; }
+    .accordion[open] summary::after { content: "−"; }
+    .accordion-body { padding: 14px 16px; border-top: 1px solid var(--border); }
+    .accordion-body ul { margin: 0 0 10px; padding-left: 18px; }
+    .accordion-body li { margin-bottom: 5px; font-size: 14px; }
+
+    .code-block { position: relative; margin-top: 8px; }
+    :not(pre) > code {
+      background: var(--surface-3);
+      color: var(--accent);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88em;
+    }
+    .code-block pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 76px 14px 14px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 12.8px;
+      line-height: 1.58;
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .copy-code-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 34px;
+    }
+    .copy-code-btn:hover { background: var(--accent); border-color: var(--accent); }
+
+    /* ========== SECTION 05: 우리 팀 도메인 응용 & 리스크 ========== */
+    .idea-list { display: grid; gap: 12px; margin: 14px 0; }
+    .idea-card-wide {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+    .idea-card-wide.violet { border-left-color: var(--accent-2); }
+    .idea-card-wide.green { border-left-color: var(--ok); }
+    .idea-card-wide .card-kicker { color: var(--warn); font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; margin-bottom: 5px; }
+    .idea-card-wide.violet .card-kicker { color: var(--accent-2); }
+    .idea-card-wide.green .card-kicker { color: var(--ok); }
+    .idea-card-wide h3 { margin: 0 0 7px; font-size: 15.5px; line-height: 1.4; }
+    .idea-card-wide p { margin: 0 0 10px; font-size: 14px; color: var(--text); }
+    .idea-example {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+    .idea-example strong { display: block; color: var(--accent); font-size: 12px; margin-bottom: 4px; }
+    .idea-example ul { margin: 0; padding-left: 18px; }
+    .idea-example li { margin-bottom: 3px; }
+    .idea-example li:last-child { margin-bottom: 0; }
+
+    .risk-card {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: 13.8px;
+    }
+    .risk-card:last-child { margin-bottom: 0; }
+    .risk-card strong { color: var(--warn); display: block; margin-bottom: 3px; }
+
+    /* ========== SECTION 06: 10분 실험 체크리스트 + 용어 사전 + 참고 근거 ========== */
+    .check-progress-wrap {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .check-progress-wrap.all-done {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      animation: pulseOk 1.6s 2;
+    }
+    .check-progress-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .check-bar-track { height: 9px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+    .check-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--warn), var(--ok));
+      transition: width 0.25s ease;
+    }
+    .checklist { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 9px; }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-2);
+      cursor: pointer;
+      min-height: 46px;
+    }
+    .check-item input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--ok); flex-shrink: 0; }
+    .check-item.done { border-color: var(--ok-border); background: var(--ok-soft); }
+    .check-item.done span { text-decoration: line-through; color: var(--muted); }
+
+    /* 용어 툴팁 & 사전 */
+    .term-btn {
+      appearance: none;
+      border: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: inherit;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 5px;
+      border-bottom: 1.5px dashed var(--accent);
+      cursor: pointer;
+    }
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; }
+    .glossary-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .glossary-item dt { font-weight: 800; color: var(--accent); font-size: 13.8px; margin-bottom: 4px; }
+    .glossary-item dd { margin: 0; font-size: 13.3px; color: var(--muted); }
+
+    /* 참고 근거 박스 */
+    .ref-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px 16px;
+      font-size: 13.5px;
+    }
+    .ref-box strong { display: block; margin-bottom: 4px; color: var(--text); font-size: 14.5px; }
+    .ref-box p { margin: 0 0 8px; color: var(--muted); font-size: 13.2px; }
+    .ts-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .ts-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 12.2px;
+      font-weight: 700;
+      min-height: 36px;
+    }
+    .ts-chip:hover { background: var(--accent); color: #ffffff; }
+
+    /* 하단 용어 바텀시트 & 토스트 */
+    .term-sheet {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translate(-50%, 150%);
+      width: min(92vw, 560px);
+      background: var(--surface);
+      border: 1.5px solid var(--accent);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+      z-index: 200;
+      transition: transform 0.2s ease;
+    }
+    .term-sheet.open { transform: translate(-50%, 0); }
+    .term-sheet-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .term-sheet-head strong { color: var(--accent); font-size: 15px; }
+    .term-sheet-close { border: none; background: var(--surface-2); color: var(--text); border-radius: 8px; padding: 5px 11px; font-weight: 700; cursor: pointer; }
+    .term-sheet p { margin: 0; font-size: 14px; }
+
+    .toast {
+      position: fixed;
+      top: 64px;
+      left: 50%;
+      transform: translate(-50%, -16px);
+      opacity: 0;
+      pointer-events: none;
+      background: var(--text);
+      color: var(--bg);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 250;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    footer {
+      margin-top: 28px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .hero, .section { padding: 18px 15px; }
+      .sec-title { font-size: 17.5px; }
+      .leap-tabs { grid-template-columns: 1fr; }
+    }
+
+    /* ========== ISSUE 07 추가 스타일 ========== */
+    .leap-tabs.two { grid-template-columns: repeat(2, 1fr); }
+    .leap-btn.active[data-leap="crs"] { background: rgba(239, 68, 68, 0.28); border-color: #f87171; color: #ffffff; }
+    .leap-btn.active[data-leap="sdd"] { background: rgba(16, 185, 129, 0.28); border-color: #34d399; color: #ffffff; }
+
+    .crs-quote {
+      background: var(--surface);
+      border: 1px dashed var(--svg-border);
+      border-left: 4px solid var(--warn);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.8px;
+      margin-bottom: 12px;
+    }
+    .crs-quote strong { display: block; font-size: 11.5px; color: var(--warn); margin-bottom: 3px; letter-spacing: 0.03em; }
+    .impl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .impl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--svg-border);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 13.4px;
+      animation: fadeSlideUp 0.2s ease;
+    }
+    .impl-card.danger { border-top-color: var(--danger); }
+    .impl-card.warn { border-top-color: var(--warn); }
+    .impl-card.ok { border-top-color: var(--ok); }
+    .impl-card .who { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+    .impl-card .impl { display: block; font-weight: 700; margin-bottom: 6px; }
+    .impl-card .note { display: block; color: var(--muted); font-size: 12.8px; }
+    .impl-card.danger .note { color: var(--danger); }
+    .impl-card.ok .note { color: var(--ok); }
+
+    /* 스펙 조항 해부 */
+    .clause-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+    .clause-title { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; font-weight: 800; margin-bottom: 8px; }
+    .field-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .field-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 12.6px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 38px;
+    }
+    .field-chip.active { background: var(--accent-2); border-color: var(--accent-2); color: #ffffff; }
+    .field-body {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-2);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 13.8px;
+      animation: fadeSlideUp 0.18s ease;
+    }
+    .field-body .ex { display: block; margin-top: 6px; font-size: 12.8px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* 슬라이더 계산기 */
+    .range-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .range-row input[type="range"] { flex: 1; min-height: 44px; accent-color: var(--accent-2); }
+    .range-val { font-weight: 800; font-size: 15px; min-width: 92px; text-align: right; }
+    .guess-track { height: 12px; border-radius: 999px; background: var(--surface-3); overflow: hidden; margin: 4px 0 8px; }
+    .guess-fill { height: 100%; width: 100%; border-radius: 999px; background: var(--danger); transition: width 0.22s ease, background 0.22s ease; }
+    .calc-note { font-size: 13.4px; color: var(--muted); margin: 0; }
+
+    .link-box {
+      background: var(--violet-soft);
+      border: 1px solid var(--violet-border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.8px;
+      margin: 14px 0;
+    }
+    .link-box strong { display: block; color: var(--accent-2); font-size: 12px; margin-bottom: 4px; letter-spacing: 0.03em; }
+    .link-box ul { margin: 6px 0 0; padding-left: 18px; }
+    .link-box li { margin-bottom: 3px; }
+
+    /* 사례 전환 세그먼트 */
+    .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .seg-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12.8px;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .seg-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+    .seg-btn.active.neg { background: var(--danger); border-color: var(--danger); }
+    .seg-btn.active.pos { background: var(--ok); border-color: var(--ok); }
+    .case-panel { display: none; animation: fadeSlideUp 0.2s ease; }
+    .case-panel.active { display: block; }
+
+    .floor-rect { fill: var(--svg-box); stroke: var(--svg-border); stroke-width: 1.6; transition: fill 0.2s ease, stroke 0.2s ease; }
+    .floor-rect.on { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 2; }
+    .floor-rect.off { fill: var(--danger-soft); stroke: var(--danger); stroke-dasharray: 6 4; }
+    .st-on { fill: var(--ok); font-weight: 800; }
+    .st-off { fill: var(--danger); font-weight: 800; }
+    .case-note {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 13.8px;
+      margin-top: 10px;
+    }
+
+    #vpSvg .vp-legacy rect, #vpSvg .vp-legacy line { transition: stroke 0.2s ease, opacity 0.2s ease; }
+    #vpSvg .vp-box { transition: opacity 0.2s ease; }
+    #vpSvg[data-state="nospec"] .vp-legacy rect { stroke: var(--danger); stroke-width: 2.4; }
+    #vpSvg[data-state="nospec"] .vp-legacy line { stroke: var(--danger); }
+    #vpSvg[data-state="nospec"] .vp-ext { opacity: 0.4; }
+    #vpSvg[data-state="nospec"] .vp-can rect { stroke: var(--warn); stroke-width: 2.4; }
+    #vpSvg[data-state="spec"] .vp-legacy { opacity: 0.3; }
+    #vpSvg[data-state="spec"] .vp-ext rect { stroke: var(--ok); stroke-width: 2.6; }
+    #vpSvg[data-state="spec"] .vp-ext line { stroke: var(--ok); }
+
+    /* 3주 로드맵 */
+    .roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 14px 0; }
+    .road-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13.6px;
+    }
+    .road-card:nth-child(2) { border-top-color: var(--accent-2); }
+    .road-card:nth-child(3) { border-top-color: var(--ok); }
+    .road-card strong { display: block; font-size: 12px; color: var(--muted); letter-spacing: 0.03em; margin-bottom: 4px; }
+    .road-card h3 { margin: 0 0 6px; font-size: 14.8px; line-height: 1.4; }
+    .road-card p { margin: 0; color: var(--muted); }
+
+    /* 역할 전환: 시간 배분 막대 */
+    .time-bars { display: grid; gap: 12px; margin-bottom: 16px; }
+    .time-row-label { display: flex; justify-content: space-between; font-size: 12.8px; font-weight: 800; margin-bottom: 5px; }
+    .time-row-label .tag-b { color: var(--danger); }
+    .time-row-label .tag-a { color: var(--ok); }
+    .time-bar { display: flex; height: 38px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+    .time-seg {
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11.8px; font-weight: 800; color: #ffffff; white-space: nowrap; overflow: hidden;
+      padding: 0 4px; transition: flex-basis 0.5s ease;
+    }
+    .seg-spec { background: var(--accent-2); }
+    .seg-impl { background: #64748b; }
+    .seg-verify { background: #94a3b8; color: #0f172a; }
+    .seg-rework { background: var(--danger); }
+    .seg-judge { background: var(--ok); }
+    .seg-explore { background: var(--accent); }
+    .time-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); }
+    .time-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+
+    /* 회의 한 문장 → 산출물 파이프라인 */
+    .meeting-quote {
+      background: var(--violet-soft);
+      border: 1.5px solid var(--accent-2);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .meeting-quote small { display: block; font-size: 11.5px; color: var(--accent-2); letter-spacing: 0.03em; margin-bottom: 4px; }
+    .pipe-list { display: grid; gap: 8px; margin-top: 12px; }
+    .pipe-card {
+      display: grid;
+      grid-template-columns: 74px 1fr;
+      gap: 10px;
+      align-items: start;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13.4px;
+      animation: fadeSlideUp 0.25s ease;
+    }
+    .pipe-card.pending { opacity: 0.35; animation: none; }
+    .owner {
+      display: inline-flex; justify-content: center; align-items: center;
+      border-radius: 999px; padding: 3px 0; font-size: 11.5px; font-weight: 800; color: #ffffff;
+    }
+    .owner.human { background: var(--accent-2); }
+    .owner.agent { background: var(--accent); }
+    .pipe-card h4 { margin: 0 0 3px; font-size: 13.8px; }
+    .pipe-card p { margin: 0; color: var(--muted); font-size: 12.9px; }
+    .pipe-card pre {
+      margin: 6px 0 0; background: var(--code-bg); color: var(--code-text);
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; line-height: 1.5;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .pipe-score { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .pipe-score .kpi-card { flex: 1; min-width: 150px; }
+
+    .benefit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 16px 0; }
+    .benefit-card {
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      border-radius: 14px;
+      padding: 13px 15px;
+    }
+    .benefit-card .num { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; font-weight: 800; color: var(--ok); }
+    .benefit-card h3 { margin: 3px 0 6px; font-size: 15px; line-height: 1.4; }
+    .benefit-card p { margin: 0; font-size: 13.4px; color: var(--muted); }
+    .premise-box {
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-border);
+      border-left: 4px solid var(--warn);
+      border-radius: 12px;
+      padding: 12px 15px;
+      font-size: 13.8px;
+    }
+    .premise-box strong { color: var(--warn); }
+    .premise-box ol { margin: 6px 0 0; padding-left: 20px; }
+    .premise-box li { margin-bottom: 3px; }
+
+    .series-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .discuss-list { margin: 8px 0 0; padding-left: 18px; font-size: 13.6px; }
+    .discuss-list li { margin-bottom: 5px; }
+  </style>
+</head>
+<body data-issue-id="issue-07">
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <nav class="toolbar" aria-label="뉴스레터 도구 모음">
+    <div class="toolbar-inner">
+      <a class="nav-back" href="../index.html">← 아카이브</a>
+      <div class="tool-group">
+        <button type="button" class="tool-btn" id="fontDec" aria-label="글자 작게">A-</button>
+        <button type="button" class="tool-btn" id="fontInc" aria-label="글자 크게">A+</button>
+        <button type="button" class="tool-btn" id="themeToggle">다크</button>
+        <button type="button" class="tool-btn" id="copyLinkBtn">링크 복사</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- ========== HERO ========== -->
+    <header class="hero">
+      <div class="meta-row">
+        <span class="pill pill-accent">AI Eng #07 • Spec-Driven Development</span>
+        <span class="pill pill-ste">ASD-STE100 • Process Upgrade</span>
+        <time datetime="2026-12-11">2026-12-11</time>
+      </div>
+      <h1>CRS는 두루뭉실한데 개발은 중구난방?<br /><span class="hl">이슈를 풀 때마다 스펙을 쌓는 SDD</span></h1>
+      <p class="hero-lead">
+        고객사가 내려준 요구 사양서(<button type="button" class="term-btn" data-term="CRS" data-def="고객사가 내려주는 요구 사양서다. 기능의 큰 방향과 요구 수준을 정한다. 세부 동작은 대부분 개발팀이 정한다.">CRS</button>)는 큰 방향만 정한다. 세부 동작은 비어 있다.
+        이슈가 생겨야 정의하고, 개발자가 코딩하며 정한다. 그 결정은 코드와 기억에만 남는다.
+        <strong>이슈를 풀 때마다 세부 스펙 1조항을 문서로 쌓는다.</strong> 그 문서가 에이전트의 구현·검증 기준이 된다.
+        연구원은 스펙을 정한다. <strong>구현과 검증은 에이전트가 스펙으로 한다.</strong>
+      </p>
+
+      <!-- Hero 2단 스위치: CRS만 vs CRS + 쌓인 스펙 -->
+      <div class="leap-box" aria-label="CRS만 있을 때와 세부 스펙을 쌓았을 때의 비교">
+        <div class="leap-base">
+          <span>시리즈 연결:</span>
+          <span class="leap-chip">#05 평가자 분리</span>
+          <span>→</span>
+          <span class="leap-chip">#06 루프의 성공 기준</span>
+          <span>→</span>
+          <span class="leap-chip" style="background:rgba(16,185,129,0.3);color:#a7f3d0;">#07 그 기준의 출처 = 스펙</span>
+        </div>
+        <div class="leap-tabs two" role="tablist">
+          <button type="button" class="leap-btn active" data-leap="crs" role="tab" aria-selected="true">CRS만 있을 때</button>
+          <button type="button" class="leap-btn" data-leap="sdd" role="tab" aria-selected="false">CRS + 쌓은 세부 스펙</button>
+        </div>
+        <div class="leap-detail">
+          <div class="leap-card solve">
+            <strong>세부 동작은 누가 정하는가</strong>
+            <span id="lpSolve">CRS 문장을 읽은 개발자가 코딩하며 정한다. 결정은 코드와 기억에만 남는다.</span>
+          </div>
+          <div class="leap-card next">
+            <strong>에이전트는 무엇을 읽는가</strong>
+            <span id="lpKey">코드를 읽고 의도를 추측한다. 오래된 코드를 현재 설계로 오해한다.</span>
+          </div>
+        </div>
+        <div class="leap-meter">
+          <span id="lpMeterLabel">에이전트가 추측으로 채우는 결정 비율: 85% (가상 예시)</span>
+          <div class="leap-track"><div class="leap-fill" id="lpFill" style="width:85%;background:#f87171;"></div></div>
+        </div>
+      </div>
+
+      <div class="shift-banner">
+        <div class="shift-box shift-before">
+          <span class="shift-tag">BEFORE (CRS + 개발자 판단)</span>
+          이슈가 없으면 정의가 없다. 개발자마다 다르게 정한다. 같은 질문이 다음 이슈에서 다시 나온다.
+        </div>
+        <div class="shift-box shift-after">
+          <span class="shift-tag">AFTER (이슈마다 스펙 1조항)</span>
+          연구원은 회의에서 "이건 스펙으로 막자"까지 정한다. 코드와 검증 시나리오는 에이전트가 조항으로 만들고 검증한다.
+        </div>
+      </div>
+    </header>
+
+    <!-- ========== SECTION 01: CRS만 있던 출발점 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2 class="sec-title">CRS만 있던 출발점: 같은 문장으로 세 가지 구현이 나온다</h2>
+      </div>
+      <p class="sec-intro">
+        CRS 문장은 "무엇을 해야 하는가"를 말한다. "어떤 조건에서 어떻게 하는가"는 말하지 않는다. 그 빈칸을 채우는 사람마다 답이 다르다. 에이전트도 한 명의 구현자로 같은 빈칸을 채운다. 아래 시뮬레이터에서 확인한다.
+      </p>
+
+      <div class="sim-box" id="crsSim">
+        <div class="crs-quote">
+          <strong>CRS 문장 (가상 예시)</strong>
+          "차량이 층 이동 구간을 통과한 뒤에도 재위치 추정이 안정적으로 동작해야 한다."
+        </div>
+        <div class="sim-controls">
+          <label class="loop-toggle off" id="specToggleWrap">
+            <input type="checkbox" id="specToggle" />
+            <span>세부 스펙 조항 <code>SPEC-RELOC-004</code> 추가</span>
+          </label>
+          <button type="button" class="sim-run-btn" id="crsRunBtn">▶ 같은 문장으로 3명에게 구현 시키기</button>
+        </div>
+        <div class="sim-kpis">
+          <div class="kpi-card">
+            <span class="kpi-label">구현 방식 수</span>
+            <span class="kpi-val warn" id="kpiImpl">실행 전</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">오매칭 위험</span>
+            <span class="kpi-val warn" id="kpiRisk">실행 전</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">결정 근거가 적힌 곳</span>
+            <span class="kpi-val warn" id="kpiBasis">실행 전</span>
+          </div>
+        </div>
+        <div class="impl-grid" id="implGrid" aria-live="polite">
+          <div class="impl-card"><span class="who">대기</span><span class="impl">스펙 조항 추가 여부를 고르고 실행 버튼을 누른다.</span></div>
+        </div>
+      </div>
+
+      <div class="card-grid">
+        <article class="pain-card">
+          <div class="card-kicker">WALL 01 • 정의의 시작점</div>
+          <h3>이슈가 없으면 정의도 없다</h3>
+          <p>실차 테스트에서 문제가 터져야 "이 구간은 어떻게 동작해야 하는가"를 묻는다. 터지기 전에는 아무도 정하지 않는다.</p>
+        </article>
+        <article class="pain-card">
+          <div class="card-kicker">WALL 02 • 결정의 위치</div>
+          <h3>개발자가 코딩하며 정한다</h3>
+          <p>판단은 코드 안의 조건문이 된다. 이유는 커밋 메시지나 기억에 남는다. 담당자가 바뀌면 이유가 사라진다.</p>
+        </article>
+        <article class="pain-card">
+          <div class="card-kicker">WALL 03 • 에이전트의 추측</div>
+          <h3>에이전트는 남은 코드를 설계로 믿는다</h3>
+          <p>스펙이 없으면 에이전트는 코드를 읽고 의도를 추측한다. 옛 구조의 흔적을 현재 설계로 오해한다. 4장의 VPE 사례가 그 예다.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 02: 이슈가 스펙이 되는 흐름 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2 class="sec-title">이슈가 스펙이 되는 흐름: 닫는 순간 조항 1개를 남긴다</h2>
+      </div>
+      <p class="sec-intro">
+        <button type="button" class="term-btn" data-term="스펙 주도 개발 (SDD)" data-def="Spec-Driven Development. 구현 전에 스펙을 기준 문서로 두고, 코드와 검증을 그 스펙에서 끌어내는 개발 방식이다. 이 호에서는 스펙을 이슈마다 쌓아 간다.">스펙 주도 개발(SDD)</button>
+        은 스펙 전체를 먼저 쓰는 방식이 아니다. 이 팀은 CRS가 이미 있다. CRS를 구체화하는 조항을 이슈가 생길 때마다 하나씩 추가한다. 노드를 클릭해 흐름을 확인한다.
+      </p>
+
+      <div class="diagram-box">
+        <svg viewBox="0 0 780 312" width="100%" role="img" aria-label="이슈 해결 후 코드만 바꾸는 흐름과 스펙 조항을 남기는 흐름의 비교" data-stepper-svg="flow">
+          <defs>
+            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--danger)" />
+            </marker>
+            <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)" />
+            </marker>
+            <marker id="arrOk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ok)" />
+            </marker>
+          </defs>
+
+          <!-- BEFORE -->
+          <rect x="12" y="12" width="756" height="100" rx="14" fill="var(--danger-soft)" stroke="var(--danger-border)" stroke-width="1.5" />
+          <text x="26" y="34" fill="var(--danger)" font-size="12.2" font-weight="800">BEFORE — 코드만 고치면 결정이 사라진다</text>
+
+          <rect x="28" y="46" width="150" height="50" rx="9" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="1.6" />
+          <text x="103" y="67" text-anchor="middle" fill="var(--accent-2)" font-size="12" font-weight="800">실차 이슈</text>
+          <text x="103" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">주행 이상 발생</text>
+
+          <line x1="178" y1="71" x2="212" y2="71" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" />
+
+          <rect x="216" y="46" width="150" height="50" rx="9" fill="var(--svg-box)" stroke="var(--svg-border)" stroke-width="1.6" />
+          <text x="291" y="67" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="800">코드 패치</text>
+          <text x="291" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">조건문 추가</text>
+
+          <line x1="366" y1="71" x2="400" y2="71" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" />
+
+          <rect x="404" y="46" width="172" height="50" rx="9" fill="var(--svg-box)" stroke="var(--danger)" stroke-width="1.8" stroke-dasharray="4 3" />
+          <text x="490" y="67" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="800">결정은 기억에만</text>
+          <text x="490" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">문서에 이유가 없다</text>
+
+          <line x1="576" y1="71" x2="610" y2="71" stroke="var(--danger)" stroke-width="2" marker-end="url(#arrRed)" />
+
+          <rect x="614" y="46" width="140" height="50" rx="9" fill="var(--svg-box)" stroke="var(--danger-border)" stroke-width="1.6" />
+          <text x="684" y="67" text-anchor="middle" fill="var(--danger)" font-size="12" font-weight="700">같은 질문 재발</text>
+          <text x="684" y="84" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">다음 이슈·다음 담당자</text>
+
+          <!-- AFTER -->
+          <rect x="12" y="124" width="756" height="176" rx="14" fill="var(--ok-soft)" stroke="var(--ok-border)" stroke-width="1.5" />
+          <text x="26" y="147" fill="var(--ok)" font-size="12.2" font-weight="800">AFTER — 이슈를 닫을 때 조항을 남긴다 (노드 클릭)</text>
+
+          <g class="svg-node" data-step="1">
+            <rect x="24" y="166" width="156" height="90" rx="10" fill="var(--svg-box)" stroke="var(--accent-2)" stroke-width="2" />
+            <text x="102" y="187" text-anchor="middle" fill="var(--accent-2)" font-size="11" font-weight="800">STEP 1</text>
+            <text x="102" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">실차 이슈 접수</text>
+            <text x="102" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">주행 로그 + 증상</text>
+            <text x="102" y="244" text-anchor="middle" fill="var(--accent-2)" font-size="10.4" font-weight="700">관련 CRS 조항 표시</text>
+          </g>
+          <line x1="180" y1="211" x2="204" y2="211" stroke="var(--accent)" stroke-width="2.2" class="flow-line" marker-end="url(#arrBlue)" />
+
+          <g class="svg-node" data-step="2">
+            <rect x="208" y="166" width="156" height="90" rx="10" fill="var(--svg-box)" stroke="var(--warn)" stroke-width="2" />
+            <text x="286" y="187" text-anchor="middle" fill="var(--warn)" font-size="11" font-weight="800">STEP 2</text>
+            <text x="286" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">원인 · 결정 기록</text>
+            <text x="286" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">무엇을 왜 정했나</text>
+            <text x="286" y="244" text-anchor="middle" fill="var(--warn)" font-size="10.4" font-weight="700">판단 근거 1줄 필수</text>
+          </g>
+          <line x1="364" y1="211" x2="388" y2="211" stroke="var(--accent)" stroke-width="2.2" class="flow-line" marker-end="url(#arrBlue)" />
+
+          <g class="svg-node" data-step="3">
+            <rect x="392" y="166" width="156" height="90" rx="10" fill="var(--svg-box)" stroke="var(--ok)" stroke-width="2" />
+            <text x="470" y="187" text-anchor="middle" fill="var(--ok)" font-size="11" font-weight="800">STEP 3</text>
+            <text x="470" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">스펙 조항 추가</text>
+            <text x="470" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">조건 · 동작 · 금지</text>
+            <text x="470" y="244" text-anchor="middle" fill="var(--ok)" font-size="10.4" font-weight="700">SPEC-ID + CRS-REF</text>
+          </g>
+          <line x1="548" y1="211" x2="572" y2="211" stroke="var(--ok)" stroke-width="2.2" class="flow-line" marker-end="url(#arrOk)" />
+
+          <g class="svg-node" data-step="4">
+            <rect x="576" y="166" width="178" height="90" rx="10" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="2" />
+            <text x="665" y="187" text-anchor="middle" fill="var(--accent)" font-size="11" font-weight="800">STEP 4</text>
+            <text x="665" y="208" text-anchor="middle" fill="var(--svg-text)" font-size="12.4" font-weight="800">구현 · 검증</text>
+            <text x="665" y="227" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">에이전트가 조항 로드</text>
+            <text x="665" y="244" text-anchor="middle" fill="var(--accent)" font-size="10.4" font-weight="700">조항 기준으로 회귀</text>
+          </g>
+
+          <path d="M 665 256 L 665 286 L 102 286 L 102 262" fill="none" stroke="var(--warn)" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrBlue)" />
+          <text x="384" y="281" text-anchor="middle" fill="var(--warn)" font-size="10.8" font-weight="700">다음 이슈는 쌓인 조항을 읽고 시작한다 (조항이 늘수록 빈칸이 줄어든다)</text>
+        </svg>
+        <div class="diagram-caption">그림 1. 코드 패치만 남기는 흐름과, 이슈마다 스펙 조항을 쌓는 흐름</div>
+      </div>
+
+      <div class="stepper" data-stepper="flow">
+        <div class="stepper-nav">
+          <button type="button" class="step-tab active" data-step="1">1. 이슈 접수</button>
+          <button type="button" class="step-tab" data-step="2">2. 결정 기록</button>
+          <button type="button" class="step-tab" data-step="3">3. 조항 추가</button>
+          <button type="button" class="step-tab" data-step="4">4. 구현·검증</button>
+        </div>
+        <div class="step-body">
+          <div class="step-panel active" data-step="1">
+            <h3>이슈를 받을 때 관련 CRS 조항 번호부터 적는다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>증상만 적고 바로 로그를 연다. CRS와의 연결은 기록하지 않는다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>이슈 첫 줄에 CRS 조항 번호를 적는다. 그 조항이 비어 있는지 먼저 확인한다.</div>
+            </div>
+            <p>CRS 조항이 모호하면 이슈는 스펙 후보다. 이 판단이 "어떤 이슈가 조항이 되는가"를 정한다.</p>
+          </div>
+          <div class="step-panel" data-step="2">
+            <h3>원인과 함께 "왜 이렇게 정했는가"를 1줄로 남긴다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>"조건문 추가"만 커밋 메시지에 쓴다. 이유는 쓰지 않는다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>"위층 맵의 비슷한 키포인트가 오매칭을 만들었다. 그래서 내리막에서 위층을 제외한다"처럼 이유를 쓴다.</div>
+            </div>
+            <p>이유가 없는 조항은 다음 이슈에서 뒤집힌다. 이유 1줄이 조항의 수명을 정한다.</p>
+          </div>
+          <div class="step-panel" data-step="3">
+            <h3>이슈를 닫기 전에 조항 1개를 추가한다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>패치가 병합되면 이슈를 닫는다. 문서는 없다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>조항 추가가 이슈 종료 조건이다. 조항이 없으면 이슈를 닫지 않는다.</div>
+            </div>
+            <p>AI가 diff와 원인 분석에서 조항 초안을 쓴다. 담당 연구원이 확정한다. 아래 해부 카드와 프롬프트를 쓴다.</p>
+          </div>
+          <div class="step-panel" data-step="4">
+            <h3>구현과 검증은 조항을 입력으로 시작한다</h3>
+            <div class="ba-inline">
+              <div class="ba-pill before"><strong>기존 방식</strong>에이전트가 코드를 읽고 의도를 추측한다. 검수도 같은 추측 위에서 한다.</div>
+              <div class="ba-pill after"><strong>바뀐 방식</strong>에이전트가 조항을 먼저 읽는다. 검수자가 조항과 diff를 대조한다. 3장에서 방법을 다룬다.</div>
+            </div>
+            <p>조항이 쌓일수록 다음 이슈의 빈칸이 줄어든다. 이것이 스펙을 "쌓는" 이유다.</p>
+          </div>
+        </div>
+        <div class="stepper-footer">
+          <button type="button" class="step-ctrl" data-action="prev">← 이전</button>
+          <span class="step-counter" data-role="counter">1 / 4</span>
+          <button type="button" class="step-ctrl" data-action="next">다음 →</button>
+        </div>
+      </div>
+
+      <!-- 스펙 조항 해부 -->
+      <div class="clause-card">
+        <div class="clause-title">조항 1개의 구조 — 항목을 눌러 확인한다</div>
+        <div class="field-chips" id="fieldChips" role="tablist">
+          <button type="button" class="field-chip active" data-field="id">ID</button>
+          <button type="button" class="field-chip" data-field="crs">CRS-REF</button>
+          <button type="button" class="field-chip" data-field="when">조건</button>
+          <button type="button" class="field-chip" data-field="shall">동작</button>
+          <button type="button" class="field-chip" data-field="shallnot">금지</button>
+          <button type="button" class="field-chip" data-field="history">이력</button>
+          <button type="button" class="field-chip" data-field="open">미정</button>
+          <button type="button" class="field-chip" data-field="verify">검증</button>
+        </div>
+        <div class="field-body" id="fieldBody"></div>
+      </div>
+
+      <details class="accordion" style="margin-top:14px;" open>
+        <summary>플레이북 A. 이슈 종료 시 스펙 조항 초안을 만드는 프롬프트</summary>
+        <div class="accordion-body">
+          <ul>
+            <li>diff에 없는 동작은 쓰지 않게 막는다. 확신이 없는 내용은 "미정"으로 보낸다.</li>
+            <li>CRS 원문은 붙이지 않는다. 조항 번호만 적는다.</li>
+          </ul>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code>[이슈 종료 시 스펙 조항 작성]
+입력: 이슈 설명, 원인 분석, 최종 diff, 관련 CRS 조항 번호.
+출력: 아래 형식의 스펙 조항 1건.
+
+SPEC-&lt;영역&gt;-&lt;번호&gt;  &lt;제목&gt;
+CRS-REF: &lt;조항 번호&gt;        (CRS 원문은 붙이지 않는다)
+상태: 확정 | 미정 | 해석 확인 중
+조건: 이 조항이 적용되는 상황 1문장
+동작: 시스템이 하는 일. 항목당 1문장.
+금지: 시스템이 하지 않는 일. 항목당 1문장.
+이력: 변경 전 동작 1줄
+미정: 결정되지 않은 질문. 없으면 "없음".
+근거 이슈: &lt;이슈 ID&gt;
+검증: 회귀 테스트 시나리오 이름
+
+규칙:
+1. diff와 원인 분석에 없는 동작은 쓰지 않는다.
+2. 확신이 없으면 "미정"에 쓴다. 추측으로 "동작"을 채우지 않는다.
+3. 문장은 1문장 1개념으로 쓴다. 18어절을 넘기지 않는다.</code></pre>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== SECTION 03: 쌓인 스펙을 에이전트가 쓰는 법 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2 class="sec-title">쌓인 스펙을 에이전트가 구현·검증에 쓰는 법</h2>
+      </div>
+      <p class="sec-intro">
+        조항이 쌓이면 에이전트가 추측할 빈칸이 줄어든다. 슬라이더로 조항 수를 늘려 변화를 확인한다. 그다음 구현·검수·점검 세 용도의 프롬프트를 복사한다.
+      </p>
+
+      <div class="sim-box" id="specCalc">
+        <div class="range-row">
+          <label for="specRange" style="font-size:13px;font-weight:800;">쌓은 조항 수</label>
+          <input type="range" id="specRange" min="0" max="12" step="1" value="0" />
+          <span class="range-val" id="specRangeVal">0 / 12</span>
+        </div>
+        <div class="sim-kpis">
+          <div class="kpi-card">
+            <span class="kpi-label">조항이 정한 결정</span>
+            <span class="kpi-val ok" id="kpiCovered">0개</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">에이전트가 추측하는 결정</span>
+            <span class="kpi-val danger" id="kpiGuess">12개</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">검수자가 쓸 판정 기준</span>
+            <span class="kpi-val danger" id="kpiCriteria">없음 (감으로 판정)</span>
+          </div>
+        </div>
+        <div class="guess-track"><div class="guess-fill" id="guessFill"></div></div>
+        <p class="calc-note" id="calcNote">조항이 0개다. 모든 결정을 에이전트가 코드와 주석에서 추측한다.</p>
+        <p class="calc-note" style="margin-top:6px;font-size:12.2px;">가상 모델: 층 이동·입력 출처 영역에서 정해야 할 결정 12개를 가정한다.</p>
+      </div>
+
+      <div class="link-box">
+        <strong>#05 · #06과 연결되는 지점</strong>
+        스펙 조항은 앞선 두 호에서 비어 있던 입력을 채운다.
+        <ul>
+          <li><strong>#06 루프 3대 조건 ① 정량 성공 기준</strong>: 조항의 "검증" 항목이 루프의 성공 기준이 된다.</li>
+          <li><strong>#05·#06 ② 독립 검수자</strong>: 검수자는 작성 에이전트의 설명 대신 조항과 diff만 읽는다.</li>
+          <li><strong>#06 그래프 부분 회귀</strong>: 실패한 조항 ID가 되돌아갈 노드를 가리킨다.</li>
+        </ul>
+      </div>
+
+      <div data-tab-group="use">
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="impl" role="tab">① 구현: 조항 먼저 읽기</button>
+          <button type="button" class="tab-btn" data-tab="verify" role="tab">② 검수: 조항 대 diff 대조</button>
+          <button type="button" class="tab-btn" data-tab="drift" role="tab">③ 점검: 스펙 드리프트</button>
+        </div>
+
+        <div class="tab-pane active" data-tab="impl">
+          <p style="margin:0 0 8px;font-size:13.8px;">에이전트는 코드를 읽기 전에 관련 조항을 읽는다. 조항과 코드가 다르면 멈추고 보고한다. 조항에 없는 결정은 추측하지 않고 질문으로 올린다.</p>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code>[구현 시작 프롬프트 — 스펙 먼저 읽기]
+작업: &lt;이슈 ID&gt; 구현
+1. specs/INDEX.md에서 이 작업과 관련된 조항 ID를 찾는다.
+2. 찾은 조항을 모두 읽는다. 읽은 조항 ID를 먼저 나열한다.
+3. 조항의 "동작"을 구현하고 "금지"를 지킨다.
+4. 기존 코드가 조항과 다르면 구현을 멈춘다. 차이를 보고한다.
+5. 조항에 없는 결정이 필요하면 추측하지 않는다. "미정 질문"으로 보고한다.
+6. 코드 주석과 남은 옛 코드는 설계 근거로 쓰지 않는다. 근거는 조항이다.</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-tab="verify">
+          <p style="margin:0 0 8px;font-size:13.8px;">검수 에이전트는 작성 에이전트의 설명을 읽지 않는다. 조항의 "동작"마다 대응 코드를, "금지"마다 위반 코드를 찾는다. 결과는 표로 받는다.</p>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code>[독립 검수 프롬프트 — 조항 대 diff 대조]
+입력: 변경 diff, 조항 &lt;SPEC-ID 목록&gt;. 작성 에이전트의 설명은 읽지 않는다.
+1. 조항의 "동작" 항목마다 대응하는 코드를 찾는다. 없으면 "누락"이다.
+2. 조항의 "금지" 항목마다 위반하는 코드를 찾는다. 있으면 "위반"이다.
+3. 조항의 "검증" 시나리오를 실행하는 테스트가 있는지 확인한다.
+4. 표로 출력한다: 조항 ID | 항목 | 판정(충족/누락/위반) | 근거 파일·줄
+5. 누락·위반이 0건이면 "통과"다. 1건 이상이면 "실패"다.</code></pre>
+          </div>
+        </div>
+
+        <div class="tab-pane" data-tab="drift">
+          <p style="margin:0 0 8px;font-size:13.8px;">
+            <button type="button" class="term-btn" data-term="스펙 드리프트 (Spec Drift)" data-def="코드가 바뀌었는데 스펙 조항은 그대로 남아 둘이 어긋난 상태다. 에이전트가 오래된 조항이나 오래된 코드를 기준으로 판단하게 만든다.">스펙 드리프트</button>
+            는 코드와 조항이 어긋난 상태다. 월 1회 영역별로 점검한다. 어느 쪽이 맞는지는 에이전트가 정하지 않는다. 사람이 정한다.
+          </p>
+          <div class="code-block">
+            <button type="button" class="copy-code-btn">복사</button>
+            <pre><code>[스펙 드리프트 점검 프롬프트]
+입력: 조항 &lt;SPEC-ID 목록&gt;, 코드 경로 &lt;경로&gt;.
+1. 조항의 "동작"과 "금지"를 체크리스트로 바꾼다.
+2. 코드를 읽고 항목마다 충족/위반/판단 불가를 표시한다.
+3. 코드와 조항이 다르면 어느 쪽이 맞는지 추측하지 않는다.
+   "스펙 수정 또는 코드 수정 필요"로 표시한다.
+4. 조항에 없지만 조항이 필요한 동작을 5개 이내로 제안한다.
+5. 남은 옛 코드(사용하지 않는 입력 경로 등)를 따로 목록으로 만든다.</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>비교 기준</th>
+              <th>CRS만 있을 때</th>
+              <th>CRS + 쌓은 세부 스펙 (SDD)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>연구원의 주 업무</strong></td>
+              <td>구현과 검증을 직접 한다</td>
+              <td><span class="badge-good">스펙을 정하고 결과를 판정한다</span></td>
+            </tr>
+            <tr>
+              <td><strong>"이 동작은 어디에 적혀 있나?"</strong></td>
+              <td>코드 조건문과 담당자 기억</td>
+              <td><span class="badge-good">SPEC-ID 1개로 답한다</span></td>
+            </tr>
+            <tr>
+              <td><strong>에이전트의 입력</strong></td>
+              <td>코드 전체 + 추측</td>
+              <td><span class="badge-good">관련 조항 → 코드 순서</span></td>
+            </tr>
+            <tr>
+              <td><strong>검수 기준</strong></td>
+              <td>검수자의 감</td>
+              <td><span class="badge-good">조항의 동작·금지·검증</span></td>
+            </tr>
+            <tr>
+              <td><strong>담당자 교체·신규 인원</strong></td>
+              <td>코드를 읽고 의도를 역추적한다</td>
+              <td><span class="badge-violet">조항 목록부터 읽는다</span></td>
+            </tr>
+            <tr>
+              <td><strong>같은 질문의 재발</strong></td>
+              <td>이슈마다 다시 논의한다</td>
+              <td><span class="badge-violet">이력·근거 이슈로 바로 확인</span></td>
+            </tr>
+            <tr>
+              <td><strong>추가 비용</strong></td>
+              <td>없음</td>
+              <td><span class="badge-warn">이슈당 조항 1개 작성 시간</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 04: 두 사례 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2 class="sec-title">사례로 보는 SDD: 램프 재위치 추정과 VPE 입력 출처</h2>
+      </div>
+      <p class="sec-intro">
+        두 사례 모두 CRS에는 없던 결정이다. 하나는 이슈에서 새로 정한 동작이고, 하나는 구조 변경 뒤 남은 코드가 만든 오해다. 사례를 골라 조작한다.
+      </p>
+
+      <div class="seg" id="caseSeg" role="tablist">
+        <button type="button" class="seg-btn active" data-case="ramp" role="tab">사례 1. 램프 재위치 추정</button>
+        <button type="button" class="seg-btn" data-case="vp" role="tab">사례 2. VPE 입력 출처</button>
+      </div>
+
+      <!-- 사례 1: 램프 -->
+      <div class="case-panel active" data-case="ramp">
+        <div class="seg" id="rampSeg">
+          <button type="button" class="seg-btn active neg" data-ramp="before">개선 전: 경사 판단 없음</button>
+          <button type="button" class="seg-btn" data-ramp="down">내리막으로 판단</button>
+          <button type="button" class="seg-btn" data-ramp="up">오르막으로 판단</button>
+        </div>
+        <div class="diagram-box">
+          <svg viewBox="0 0 760 300" width="100%" role="img" aria-label="램프 구간에서 경사 판단에 따른 재위치 추정 후보 층">
+            <text x="20" y="22" fill="var(--svg-text)" font-size="12.5" font-weight="800">재위치 추정 후보 층 (초록 = 후보, 빨강 점선 = 제외)</text>
+
+            <!-- 위층 -->
+            <rect id="rowUp" class="floor-rect on" x="150" y="36" width="590" height="68" rx="10" />
+            <text x="24" y="66" fill="var(--svg-text)" font-size="13" font-weight="800">위층 맵</text>
+            <text x="24" y="84" fill="var(--svg-muted)" font-size="10.8">램프 기준 +1층</text>
+            <circle cx="186" cy="58" r="5" fill="var(--warn)" />
+            <circle cx="206" cy="78" r="5" fill="var(--warn)" />
+            <circle cx="228" cy="62" r="5" fill="var(--warn)" />
+            <text x="244" y="66" fill="var(--warn)" font-size="10.6" font-weight="700">비슷한 키포인트</text>
+            <text id="txtUp" class="st-on" x="726" y="76" text-anchor="end" font-size="12.5">후보</text>
+
+            <!-- 램프 -->
+            <rect id="rowRamp" class="floor-rect on" x="150" y="118" width="590" height="68" rx="10" />
+            <text x="24" y="148" fill="var(--svg-text)" font-size="13" font-weight="800">램프 구간</text>
+            <text x="24" y="166" fill="var(--svg-muted)" font-size="10.8">현재 위치</text>
+            <line x1="180" y1="176" x2="430" y2="128" stroke="var(--svg-border)" stroke-width="6" stroke-linecap="round" />
+            <rect x="290" y="140" width="34" height="18" rx="4" fill="var(--accent)" />
+            <text id="vehArrow" x="344" y="160" fill="var(--accent)" font-size="12" font-weight="800">차량 · 경사 미판단</text>
+            <text id="txtRamp" class="st-on" x="726" y="158" text-anchor="end" font-size="12.5">후보</text>
+
+            <!-- 아래층 -->
+            <rect id="rowDown" class="floor-rect on" x="150" y="200" width="590" height="68" rx="10" />
+            <text x="24" y="230" fill="var(--svg-text)" font-size="13" font-weight="800">아래층 맵</text>
+            <text x="24" y="248" fill="var(--svg-muted)" font-size="10.8">램프 기준 −1층</text>
+            <text id="txtDown" class="st-on" x="726" y="240" text-anchor="end" font-size="12.5">후보</text>
+
+            <text id="rampFoot" x="380" y="290" text-anchor="middle" fill="var(--danger)" font-size="11" font-weight="700">±1층이 모두 후보다. 위층의 비슷한 키포인트로 잘못 재위치할 수 있다.</text>
+          </svg>
+          <div class="diagram-caption">그림 2. 경사 판단 결과에 따라 재위치 추정 후보 층이 바뀐다 (가상 구조도)</div>
+        </div>
+        <div class="case-note" id="rampNote"></div>
+
+        <details class="accordion" style="margin-top:12px;">
+          <summary>이 이슈가 남긴 조항: SPEC-RELOC-004 (복사용)</summary>
+          <div class="accordion-body">
+            <div class="code-block">
+              <button type="button" class="copy-code-btn">복사</button>
+              <pre><code>SPEC-RELOC-004  램프 구간 재위치 추정 후보 층
+CRS-REF: &lt;층 이동 구간 재위치 조항 번호&gt;
+상태: 확정
+조건: 램프 구간에서 재위치 추정을 시도한다.
+동작:
+  - 경사 판단이 내리막이면 후보는 램프와 아래층이다.
+  - 경사 판단이 오르막이면 후보는 램프와 위층이다.
+금지:
+  - 내리막이면 위층 맵에서 재위치하지 않는다. 비슷한 키포인트가 있어도 같다.
+  - 오르막이면 아래층 맵에서 재위치하지 않는다.
+이력: 변경 전에는 램프 기준 위아래 ±1층이 모두 후보였다.
+미정: 경사를 판단하지 못한 경우의 후보 범위 (담당자 결정 필요)
+근거 이슈: &lt;이슈 ID&gt;
+검증: [램프 내리막] [램프 오르막] [위층에 비슷한 키포인트] 테스트 시나리오 회귀</code></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <!-- 사례 2: VPE -->
+      <div class="case-panel" data-case="vp">
+        <div class="seg" id="vpSeg">
+          <button type="button" class="seg-btn active neg" data-vp="nospec">스펙 없음: 에이전트가 코드만 읽음</button>
+          <button type="button" class="seg-btn" data-vp="spec">SPEC-VPE-001 있음</button>
+        </div>
+        <div class="diagram-box">
+          <svg id="vpSvg" data-state="nospec" viewBox="0 0 760 250" width="100%" role="img" aria-label="VPE 입력이 내부 계산에서 외부 VPE 컴포넌트로 바뀐 구조와 에이전트의 오해">
+            <defs>
+              <marker id="arrVp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-muted)" />
+              </marker>
+            </defs>
+
+            <g class="vp-legacy vp-box">
+              <rect x="20" y="30" width="160" height="58" rx="9" fill="var(--svg-box)" stroke="var(--svg-border)" stroke-width="1.6" />
+              <text x="100" y="54" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="800">휠 속도 · SAS</text>
+              <text x="100" y="72" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">초기 구조의 입력</text>
+              <line x1="180" y1="59" x2="212" y2="59" stroke="var(--svg-muted)" stroke-width="2" marker-end="url(#arrVp)" />
+              <rect x="216" y="30" width="200" height="58" rx="9" fill="var(--svg-box)" stroke="var(--svg-border)" stroke-width="1.6" stroke-dasharray="5 3" />
+              <text x="316" y="54" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="800">V-SLAM 내부 VPE 계산</text>
+              <text x="316" y="72" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">지금은 쓰지 않는 구조</text>
+              <line x1="416" y1="59" x2="548" y2="90" stroke="var(--svg-muted)" stroke-width="2" marker-end="url(#arrVp)" />
+            </g>
+
+            <g class="vp-ext vp-box">
+              <rect x="216" y="160" width="200" height="58" rx="9" fill="var(--svg-box)" stroke="var(--svg-border)" stroke-width="1.6" />
+              <text x="316" y="184" text-anchor="middle" fill="var(--svg-text)" font-size="12" font-weight="800">외부 VPE 컴포넌트</text>
+              <text x="316" y="202" text-anchor="middle" fill="var(--svg-muted)" font-size="10.6">현재 구조의 입력</text>
+              <line x1="416" y1="189" x2="548" y2="189" stroke="var(--svg-muted)" stroke-width="2.2" marker-end="url(#arrVp)" />
+              <text x="482" y="180" text-anchor="middle" fill="var(--svg-text)" font-size="11.5" font-weight="800">dS, dθ</text>
+            </g>
+
+            <rect x="552" y="24" width="190" height="206" rx="12" fill="var(--svg-box)" stroke="var(--accent)" stroke-width="2" />
+            <text x="647" y="50" text-anchor="middle" fill="var(--accent)" font-size="13" font-weight="800">V-SLAM</text>
+            <g class="vp-can">
+              <rect x="566" y="110" width="162" height="56" rx="8" fill="var(--surface-2)" stroke="var(--svg-border)" stroke-width="1.4" />
+              <text x="647" y="133" text-anchor="middle" fill="var(--svg-text)" font-size="11" font-weight="800">CAN 타임스탬프 (50Hz)</text>
+              <text x="647" y="151" text-anchor="middle" fill="var(--svg-muted)" font-size="10.4">동기화용 코드 · 남아 있음</text>
+            </g>
+
+            <text id="vpFoot" x="20" y="244" fill="var(--danger)" font-size="11" font-weight="700">에이전트 판단: "CAN 타임스탬프 처리가 있으니 VPE를 내부에서 계산한다."</text>
+          </svg>
+          <div class="diagram-caption">그림 3. VPE 입력은 외부 컴포넌트로 바뀌었지만, 남은 동기화 코드가 오해를 만든다 (가상 구조도)</div>
+        </div>
+        <div class="sim-log" id="vpLog" aria-live="polite"></div>
+
+        <details class="accordion" style="margin-top:12px;">
+          <summary>이 오해를 막는 조항: SPEC-VPE-001 (복사용)</summary>
+          <div class="accordion-body">
+            <div class="code-block">
+              <button type="button" class="copy-code-btn">복사</button>
+              <pre><code>SPEC-VPE-001  V-SLAM의 VPE 입력 출처
+CRS-REF: &lt;차량 이동량 입력 관련 조항 번호&gt;
+상태: 확정
+조건: V-SLAM이 차량 이동량을 사용한다.
+동작:
+  - VPE는 외부 VPE 컴포넌트에서 받아 쓴다.
+  - 입력은 dS(이동 거리 증분)와 dθ(방위각 증분)다.
+금지:
+  - V-SLAM 내부에서 휠 속도·SAS로 VPE를 계산하지 않는다.
+주의:
+  - 코드에 남은 CAN 타임스탬프(50Hz) 처리는 동기화용이다.
+  - 이 코드는 내부 VPE 계산의 근거가 아니다.
+이력: 초기에는 V-SLAM 내부에서 휠 속도·SAS로 VPE를 계산했다.
+미정: 없음
+근거 이슈: &lt;이슈 ID 또는 구조 변경 기록&gt;
+검증: VPE 입력 경로 점검 — 내부 휠·SAS 기반 VPE 계산 호출 0건</code></pre>
+            </div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 05: 연구원의 일이 바뀐다 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2 class="sec-title">연구원의 일이 바뀐다: 구현·검증에서 스펙 정의로</h2>
+      </div>
+      <p class="sec-intro">
+        지금까지 연구원의 시간은 대부분 구현과 검증에 들어갔다. SDD에서 연구원은 스펙을 정한다. 에이전트가 그 스펙으로 코드를 짜고, 검증 시나리오를 만들고, 검증까지 한다. 연구원의 생산성은 에이전트의 속도에서 오지 않는다. 연구원의 시간이 "무엇이 맞는 동작인가"를 정하는 일로 옮겨 가는 데서 온다.
+      </p>
+
+      <!-- A. 시간 배분 -->
+      <div class="time-bars" aria-label="연구원의 시간 배분 비교 (가상 예시)">
+        <div>
+          <div class="time-row-label"><span class="tag-b">BEFORE — 연구원이 구현·검증을 직접 한다</span><span style="color:var(--muted);">가상 예시</span></div>
+          <div class="time-bar">
+            <div class="time-seg seg-spec" style="flex-basis:10%;">정의</div>
+            <div class="time-seg seg-impl" style="flex-basis:45%;">구현</div>
+            <div class="time-seg seg-verify" style="flex-basis:30%;">검증</div>
+            <div class="time-seg seg-rework" style="flex-basis:15%;">재논의</div>
+          </div>
+        </div>
+        <div>
+          <div class="time-row-label"><span class="tag-a">AFTER — 연구원은 스펙을 정하고 결과를 판정한다</span><span style="color:var(--muted);">가상 예시</span></div>
+          <div class="time-bar">
+            <div class="time-seg seg-spec" style="flex-basis:50%;">스펙 정의</div>
+            <div class="time-seg seg-judge" style="flex-basis:25%;">결과 판정</div>
+            <div class="time-seg seg-explore" style="flex-basis:25%;">다음 이슈 탐색</div>
+          </div>
+        </div>
+        <div class="time-legend">
+          <span><i style="background:var(--accent-2)"></i>스펙 정의</span>
+          <span><i style="background:#64748b"></i>구현</span>
+          <span><i style="background:#94a3b8"></i>검증</span>
+          <span><i style="background:var(--danger)"></i>같은 질문 재논의</span>
+          <span><i style="background:var(--ok)"></i>검증 리포트 판정</span>
+          <span><i style="background:var(--accent)"></i>로그 분석·다음 이슈 탐색</span>
+        </div>
+      </div>
+
+      <!-- B. 회의 한 문장 → 산출물 -->
+      <div class="sim-box" id="meetingSim">
+        <div class="meeting-quote">
+          <small>회의에서 연구원이 할 일은 여기까지다</small>
+          "차량이 위층으로 올라갔는데 굳이 아래층 맵을 봐야 할까? 이건 스펙으로 막자!"
+        </div>
+        <div class="sim-controls">
+          <span style="font-size:13px;color:var(--muted);font-weight:700;">이 문장 1개에서 무엇이 나오는지 실행해 본다.</span>
+          <button type="button" class="sim-run-btn" id="meetingRunBtn">▶ 회의 결론을 스펙으로 넘기기</button>
+        </div>
+        <div class="pipe-list" id="pipeList">
+          <div class="pipe-card pending" data-pipe="1">
+            <span class="owner human">연구원</span>
+            <div><h4>① 회의 결론 1문장</h4><p>"오르막이면 아래층 맵은 보지 않는다."</p></div>
+          </div>
+          <div class="pipe-card pending" data-pipe="2">
+            <span class="owner agent">에이전트</span>
+            <div><h4>② 스펙 조항 초안 → 연구원 확정</h4><p>SPEC-RELOC-004에 금지 항목을 추가한다.</p>
+              <pre>금지: 오르막이면 아래층 맵에서 재위치하지 않는다.
+검증: [램프 오르막] [아래층에 비슷한 키포인트] 회귀</pre></div>
+          </div>
+          <div class="pipe-card pending" data-pipe="3">
+            <span class="owner agent">에이전트</span>
+            <div><h4>③ 구현</h4><p>조항의 동작·금지대로 후보 층 선택 코드를 바꾼다. (가상 코드)</p>
+              <pre>if slope == UPHILL:
+    candidates = {RAMP, UPPER}   # SPEC-RELOC-004 금지: LOWER 제외</pre></div>
+          </div>
+          <div class="pipe-card pending" data-pipe="4">
+            <span class="owner agent">에이전트</span>
+            <div><h4>④ 검증 시나리오 생성</h4><p>조항의 "검증" 항목에서 테스트 시나리오를 만든다. 금지 항목마다 위반을 찾는 시나리오를 1개 이상 둔다.</p></div>
+          </div>
+          <div class="pipe-card pending" data-pipe="5">
+            <span class="owner agent">검수 에이전트</span>
+            <div><h4>⑤ 독립 검증 리포트</h4><p>조항 대 diff 대조표와 회귀 결과를 낸다. 다른 테스트 시나리오의 회귀 여부도 함께 낸다.</p></div>
+          </div>
+          <div class="pipe-card pending" data-pipe="6">
+            <span class="owner human">연구원</span>
+            <div><h4>⑥ 판정</h4><p>리포트를 보고 "통과" 또는 "스펙 보완"을 고른다. 보완이면 조항을 고치고 ②부터 다시 돈다.</p></div>
+          </div>
+        </div>
+        <div class="pipe-score">
+          <div class="kpi-card"><span class="kpi-label">연구원이 쓴 것</span><span class="kpi-val" id="pipeHuman" style="color:var(--accent-2);">대기</span></div>
+          <div class="kpi-card"><span class="kpi-label">에이전트가 만든 것</span><span class="kpi-val" id="pipeAgent" style="color:var(--accent);">대기</span></div>
+        </div>
+      </div>
+
+      <!-- C. 왜 연구원의 생산성이 오르는가 -->
+      <div class="benefit-grid">
+        <article class="benefit-card">
+          <span class="num">BENEFIT 01 • 레버리지</span>
+          <h3>결정 1개가 산출물 여러 개가 된다</h3>
+          <p>연구원은 조항 1개를 정한다. 에이전트가 코드, 검증 시나리오, 검증 리포트를 만든다. 사람의 시간 1단위가 산출물 여러 단위로 바뀐다.</p>
+        </article>
+        <article class="benefit-card">
+          <span class="num">BENEFIT 02 • 회의 = 실행 입력</span>
+          <h3>회의 결론이 바로 작업 지시가 된다</h3>
+          <p>"스펙으로 막자"는 결론이 조항이 되면, 회의가 끝나는 순간 구현과 검증이 시작된다. 회의록을 다시 작업 지시로 옮기는 단계가 없어진다.</p>
+        </article>
+        <article class="benefit-card">
+          <span class="num">BENEFIT 03 • 리뷰 기준 고정</span>
+          <h3>리뷰가 "맞는가?"에서 "조항대로인가?"로 바뀐다</h3>
+          <p>코드 줄마다 의도를 추측하며 읽지 않는다. 조항 대 diff 대조표에서 누락·위반만 본다. 판정 시간이 줄고, 판정자가 바뀌어도 결과가 같다.</p>
+        </article>
+        <article class="benefit-card">
+          <span class="num">BENEFIT 04 • 누적 자산</span>
+          <h3>스펙은 다음 이슈와 다음 프로젝트로 넘어간다</h3>
+          <p>코드는 구조가 바뀌면 버려진다. 조항은 남는다. 담당자 교체, 신규 인원, 차기 BEV Semantic SLAM 전환에서 같은 질문을 다시 하지 않는다.</p>
+        </article>
+      </div>
+
+      <div class="premise-box">
+        <strong>전제: 스펙이 제대로 정해져야 한다.</strong> 에이전트는 스펙이 허락하는 만큼만 정확하다. 스펙의 품질이 구현·검증 품질의 상한이다. 조항을 확정하기 전에 세 가지를 확인한다.
+        <ol>
+          <li><strong>조건을 관측할 수 있는가?</strong> "오르막이면"을 쓰려면 경사를 판단하는 신호가 있어야 한다.</li>
+          <li><strong>금지 항목이 있는가?</strong> 하지 말아야 할 일이 없으면 에이전트가 그럴듯한 대안을 고른다.</li>
+          <li><strong>검증 시나리오가 있는가?</strong> 시나리오가 없는 조항은 에이전트가 "통과"를 증명할 수 없다.</li>
+        </ol>
+        <p style="margin:8px 0 0;">#04의 역할 전환(이슈 코드 수정 → 스펙·검증 시스템 수정)이 실제 업무 단위로 내려온 모습이 SDD다.</p>
+      </div>
+    </section>
+
+    <!-- ========== SECTION 06: 작게 시작하기와 흔한 함정 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2 class="sec-title">작게 시작하기와 흔한 함정</h2>
+      </div>
+      <p class="sec-intro">
+        CRS 전체를 세부 스펙으로 옮기려 하면 시작하지 못한다. 다음 이슈 1건부터 시작한다. 3주 동안 아래 순서로 넓힌다.
+      </p>
+
+      <div class="roadmap">
+        <article class="road-card">
+          <strong>1주차 • 쌓기</strong>
+          <h3>다음 이슈 1건을 조항 1개로 남긴다</h3>
+          <p>저장소에 <code>specs/</code> 폴더와 <code>INDEX.md</code>를 만든다. 플레이북 A로 초안을 쓰고 담당자가 확정한다.</p>
+        </article>
+        <article class="road-card">
+          <strong>2주차 • 읽히기</strong>
+          <h3>에이전트 시작 프롬프트에 조항 로드를 넣는다</h3>
+          <p><code>AGENTS.md</code>에 "구현 전 specs/INDEX.md에서 관련 조항을 읽는다"를 1줄 추가한다.</p>
+        </article>
+        <article class="road-card">
+          <strong>3주차 • 시험하기</strong>
+          <h3>검수자가 조항과 diff를 대조한다</h3>
+          <p>#06 루프의 성공 기준에 조항 ID를 건다. 누락·위반 0건일 때만 루프가 종료한다.</p>
+        </article>
+      </div>
+
+      <details class="accordion" open>
+        <summary>흔한 함정 5가지와 대응 규칙</summary>
+        <div class="accordion-body">
+          <div class="risk-card">
+            <strong>함정 1. 이슈가 없는 영역까지 미리 쓴다</strong>
+            쓰고 읽지 않는 문서가 쌓인다. 이슈, 리뷰 질문, 에이전트의 "미정 질문"이 나온 영역만 조항으로 쓴다.
+          </div>
+          <div class="risk-card">
+            <strong>함정 2. 코드만 고치고 조항은 그대로 둔다 (스펙 드리프트)</strong>
+            오래된 조항은 조항이 없는 것보다 위험하다. 조항 갱신을 이슈 종료 조건에 넣고, 검수자가 diff와 조항을 대조한다.
+          </div>
+          <div class="risk-card">
+            <strong>함정 3. 세부 스펙이 CRS와 어긋난다</strong>
+            CRS가 우선이다. 어긋나는 조항은 상태를 "해석 확인 중"으로 두고 고객사 담당자와 확인한 뒤 확정한다.
+          </div>
+          <div class="risk-card">
+            <strong>함정 4. CRS 원문을 조항에 붙여 넣는다</strong>
+            원문은 외부 문서이고 배포 범위가 다르다. 조항에는 CRS 조항 번호만 적는다. 원문은 원래 위치에서 읽는다.
+          </div>
+          <div class="risk-card">
+            <strong>함정 5. 미정 사항을 조항 안에서 추측으로 채운다</strong>
+            AI 초안은 빈칸을 그럴듯하게 채운다. 근거가 없는 항목은 "미정"으로 옮긴다. 램프 사례의 "경사 판단 불가 시 동작"이 그 예다.
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== SECTION 07: 10분 실험 + 용어 + 시리즈 연결 ========== -->
+    <section class="section">
+      <div class="sec-head">
+        <span class="sec-num">07</span>
+        <h2 class="sec-title">이번 주 10분 실험 체크리스트 &amp; 시리즈 연결</h2>
+      </div>
+
+      <div class="check-progress-wrap" id="checkProgressWrap">
+        <div class="check-progress-head">
+          <span id="checkStatus">완료: 0 / 6 (0%)</span>
+          <span id="checkBadge">이슈 1건을 조항 1개로 바꿔 본다</span>
+        </div>
+        <div class="check-bar-track"><div class="check-bar-fill" id="checkBarFill"></div></div>
+      </div>
+
+      <ul class="checklist" id="actionChecklist">
+        <li><label class="check-item"><input type="checkbox" data-check-id="item-1" /><span>최근 닫은 실차 이슈 1건을 고르고, 관련 CRS 조항 번호를 적는다.</span></label></li>
+        <li><label class="check-item"><input type="checkbox" data-check-id="item-2" /><span>그 이슈에서 개발자가 정한 결정 1개와 이유 1줄을 적는다.</span></label></li>
+        <li><label class="check-item"><input type="checkbox" data-check-id="item-3" /><span>플레이북 A 프롬프트로 조항 초안을 만들고, "금지"와 "미정"을 직접 검토한다.</span></label></li>
+        <li><label class="check-item"><input type="checkbox" data-check-id="item-4" /><span>에이전트에게 조항 없이 한 번, 조항을 주고 한 번 같은 질문을 해 답을 비교한다.</span></label></li>
+        <li><label class="check-item"><input type="checkbox" data-check-id="item-5" /><span>코드에 남은 옛 구조의 흔적 1개를 찾아 조항의 "주의" 항목으로 적는다.</span></label></li>
+        <li><label class="check-item"><input type="checkbox" data-check-id="item-6" /><span>다음 회의 결론 1개를 "이건 스펙으로 막자" 문장으로 정리하고, 에이전트에게 조항·구현·검증 시나리오를 만들게 한다.</span></label></li>
+      </ul>
+
+      <dl class="glossary-grid">
+        <div class="glossary-item"><dt>CRS</dt><dd>고객사가 내려주는 요구 사양서다. 큰 방향과 요구 수준을 정한다.</dd></div>
+        <div class="glossary-item"><dt>스펙 주도 개발 (SDD)</dt><dd>스펙을 기준 문서로 두고 구현과 검증을 스펙에서 끌어내는 개발 방식이다.</dd></div>
+        <div class="glossary-item"><dt>스펙 조항</dt><dd>이슈 1건에서 나온 결정 1개를 조건·동작·금지·검증으로 적은 문서 단위다.</dd></div>
+        <div class="glossary-item"><dt>CRS-REF</dt><dd>조항이 구체화하는 CRS 조항 번호다. CRS 원문은 붙이지 않는다.</dd></div>
+        <div class="glossary-item"><dt>금지 항목</dt><dd>시스템이 하지 않는 일이다. 에이전트의 잘못된 추측을 막는 데 쓴다.</dd></div>
+        <div class="glossary-item"><dt>스펙 드리프트</dt><dd>코드가 바뀌고 조항이 그대로 남아 둘이 어긋난 상태다.</dd></div>
+        <div class="glossary-item"><dt>재위치 추정 (Relocalization)</dt><dd>저장된 맵에서 차량의 현재 위치를 다시 찾는 과정이다.</dd></div>
+        <div class="glossary-item"><dt>VPE · dS · dθ</dt><dd>VPE는 차량 이동량을 내는 컴포넌트다. dS는 이동 거리 증분, dθ는 방위각 증분이다.</dd></div>
+        <div class="glossary-item"><dt>SAS</dt><dd>Steering Angle Sensor. 조향각을 측정하는 센서다.</dd></div>
+      </dl>
+
+      <div class="ref-box">
+        <strong>시리즈 연결 및 팀 토론 질문</strong>
+        <p>이번 호는 오리지널 에디토리얼이다. 유튜브 근거 자료 없이 현장 문제에서 출발한다. 아래 호와 함께 읽는다.</p>
+        <div class="series-row">
+          <a class="ts-chip" href="./2026-12-06-issue-04-system-policy-architect.html">#04 이슈 코드 수정 → 스펙·검증 시스템 수정</a>
+          <a class="ts-chip" href="./2026-12-06-issue-05-adversarial-review-separation.html">#05 생성자와 평가자의 분리</a>
+          <a class="ts-chip" href="./2026-12-06-issue-06-beyond-harness-loop-graph.html">#06 루프 · 그래프 엔지니어링</a>
+        </div>
+        <ol class="discuss-list">
+          <li>지난달 이슈 중 "CRS에 없어서 개발자가 정한 결정"은 몇 건이었나?</li>
+          <li>그 결정 중 다른 개발자가 다르게 구현했을 만한 것은 무엇인가?</li>
+          <li>지금 코드에 남은 옛 구조의 흔적 중 에이전트가 오해할 만한 것은 무엇인가?</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer>
+      <span>ASD-STE100 규격 • 연구원 업무 프로세스 개선 브리핑</span>
+      <a class="nav-back" href="../index.html">전체 아카이브 보기 →</a>
+    </footer>
+  </main>
+
+  <div class="term-sheet" id="termSheet" role="dialog" aria-live="polite" aria-hidden="true">
+    <div class="term-sheet-head">
+      <strong id="termSheetTitle">용어</strong>
+      <button type="button" class="term-sheet-close" id="termSheetClose">닫기</button>
+    </div>
+    <p id="termSheetDef"></p>
+  </div>
+
+  <div class="toast" id="toast">복사했습니다.</div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const issueId = document.body.getAttribute("data-issue-id") || "issue-07";
+
+      // 1. 상단 읽기 진행률 바
+      const progressBar = document.getElementById("progressBar");
+      function updateProgress() {
+        const scrollTop = window.scrollY || root.scrollTop;
+        const docHeight = root.scrollHeight - window.innerHeight;
+        const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+        progressBar.style.width = pct.toFixed(1) + "%";
+      }
+      window.addEventListener("scroll", updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. 다크/라이트 테마
+      const themeBtn = document.getElementById("themeToggle");
+      function setTheme(theme) {
+        if (theme === "dark") {
+          root.setAttribute("data-theme", "dark");
+          themeBtn.textContent = "라이트";
+        } else {
+          root.removeAttribute("data-theme");
+          themeBtn.textContent = "다크";
+        }
+        try { localStorage.setItem("ai_newsletter_theme", theme); } catch (e) {}
+      }
+      try { if (localStorage.getItem("ai_newsletter_theme") === "dark") setTheme("dark"); } catch (e) {}
+      themeBtn.addEventListener("click", function () {
+        setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+      });
+
+      // 3. 글자 크기 조절
+      let fontScale = 1;
+      function applyFontScale() { root.style.setProperty("--font-scale", fontScale.toFixed(2)); }
+      document.getElementById("fontDec").addEventListener("click", function () { fontScale = Math.max(0.85, fontScale - 0.08); applyFontScale(); });
+      document.getElementById("fontInc").addEventListener("click", function () { fontScale = Math.min(1.25, fontScale + 0.08); applyFontScale(); });
+
+      // 4. 토스트 & 클립보드 복사
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 2200);
+      }
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast(successMsg); })
+            .catch(function () { showToast("직접 선택해 복사하세요."); });
+        } else {
+          showToast("직접 선택해 복사하세요.");
+        }
+      }
+      document.getElementById("copyLinkBtn").addEventListener("click", function () {
+        copyText(window.location.href, "현재 페이지 링크를 복사했습니다.");
+      });
+      document.querySelectorAll(".copy-code-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const pre = btn.parentElement.querySelector("pre");
+          if (pre) copyText(pre.textContent.trim(), "플레이북 내용을 복사했습니다.");
+        });
+      });
+
+      // 5. HERO 스위치: CRS만 vs CRS + 쌓은 스펙
+      const leapData = {
+        crs: {
+          solve: "CRS 문장을 읽은 개발자가 코딩하며 정한다. 결정은 코드와 기억에만 남는다.",
+          key: "코드를 읽고 의도를 추측한다. 오래된 코드를 현재 설계로 오해한다.",
+          pct: 85, color: "#f87171",
+          label: "에이전트가 추측으로 채우는 결정 비율: 85% (가상 예시)"
+        },
+        sdd: {
+          solve: "이슈를 닫을 때 결정을 조항 1개로 남긴다. 조항이 CRS를 구체화한다.",
+          key: "관련 조항을 먼저 읽는다. 조항에 없는 결정은 추측하지 않고 질문으로 올린다.",
+          pct: 20, color: "#34d399",
+          label: "에이전트가 추측으로 채우는 결정 비율: 20% (가상 예시)"
+        }
+      };
+      const leapBtns = Array.from(document.querySelectorAll(".leap-btn"));
+      leapBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const item = leapData[btn.getAttribute("data-leap")];
+          if (!item) return;
+          leapBtns.forEach(function (b) {
+            const on = b === btn;
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+          });
+          document.getElementById("lpSolve").textContent = item.solve;
+          document.getElementById("lpKey").textContent = item.key;
+          document.getElementById("lpMeterLabel").textContent = item.label;
+          const fill = document.getElementById("lpFill");
+          fill.style.width = item.pct + "%";
+          fill.style.background = item.color;
+        });
+      });
+
+      // 6. SECTION 01 같은 CRS 문장, 세 가지 구현 시뮬레이터
+      const crsSim = document.getElementById("crsSim");
+      const specToggle = document.getElementById("specToggle");
+      const specToggleWrap = document.getElementById("specToggleWrap");
+      const implGrid = document.getElementById("implGrid");
+      const kpiImpl = document.getElementById("kpiImpl");
+      const kpiRisk = document.getElementById("kpiRisk");
+      const kpiBasis = document.getElementById("kpiBasis");
+      const noSpecResults = [
+        { who: "개발자 A", cls: "danger", impl: "램프 기준 위아래 ±1층 맵을 모두 후보로 둔다.", note: "내리막에서 위층 맵의 비슷한 키포인트에 오매칭한다." },
+        { who: "개발자 B", cls: "warn", impl: "현재 층 맵만 후보로 둔다. 램프에서는 재위치를 건너뛴다.", note: "램프를 지난 뒤 재위치가 늦어진다." },
+        { who: "에이전트", cls: "danger", impl: "모든 층 맵에서 유사도 상위 후보를 고른다.", note: "층 구분 없이 매칭해 다른 층으로 재위치한다." }
+      ];
+      const specImpl = "경사 판단에 따라 후보 층을 고른다. 내리막은 램프+아래층, 오르막은 램프+위층이다.";
+      const specResults = [
+        { who: "개발자 A", cls: "ok", impl: specImpl, note: "SPEC-RELOC-004의 동작·금지와 일치한다." },
+        { who: "개발자 B", cls: "ok", impl: specImpl, note: "SPEC-RELOC-004의 동작·금지와 일치한다." },
+        { who: "에이전트", cls: "ok", impl: specImpl, note: "조항 ID를 먼저 나열하고 구현했다." }
+      ];
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+      specToggle.addEventListener("change", function () {
+        specToggleWrap.classList.toggle("off", !specToggle.checked);
+      });
+      document.getElementById("crsRunBtn").addEventListener("click", function () {
+        const withSpec = specToggle.checked;
+        const results = withSpec ? specResults : noSpecResults;
+        crsSim.classList.remove("is-danger", "is-ok", "is-shake");
+        void crsSim.offsetWidth;
+        crsSim.classList.add(withSpec ? "is-ok" : "is-danger");
+        if (!withSpec) crsSim.classList.add("is-shake");
+        implGrid.innerHTML = results.map(function (r) {
+          return '<div class="impl-card ' + r.cls + '"><span class="who">' + escapeHtml(r.who) + '</span>'
+            + '<span class="impl">' + escapeHtml(r.impl) + '</span>'
+            + '<span class="note">' + escapeHtml(r.note) + '</span></div>';
+        }).join("");
+        if (withSpec) {
+          kpiImpl.className = "kpi-val ok"; kpiImpl.textContent = "1종 (조항과 동일)";
+          kpiRisk.className = "kpi-val ok"; kpiRisk.textContent = "금지 항목으로 차단";
+          kpiBasis.className = "kpi-val ok"; kpiBasis.textContent = "SPEC-RELOC-004";
+        } else {
+          kpiImpl.className = "kpi-val danger"; kpiImpl.textContent = "3종 (서로 다름)";
+          kpiRisk.className = "kpi-val danger"; kpiRisk.textContent = "2명이 다른 층 오매칭";
+          kpiBasis.className = "kpi-val warn"; kpiBasis.textContent = "각자의 코드와 기억";
+        }
+      });
+
+      // 7. Step-through + SVG 양방향 연동
+      document.querySelectorAll(".stepper").forEach(function (stepper) {
+        const key = stepper.getAttribute("data-stepper");
+        const tabs = Array.from(stepper.querySelectorAll(".step-tab"));
+        const panels = Array.from(stepper.querySelectorAll(".step-panel"));
+        const prevBtn = stepper.querySelector('[data-action="prev"]');
+        const nextBtn = stepper.querySelector('[data-action="next"]');
+        const counter = stepper.querySelector('[data-role="counter"]');
+        const svg = document.querySelector('svg[data-stepper-svg="' + key + '"]');
+        const svgNodes = svg ? Array.from(svg.querySelectorAll(".svg-node[data-step]")) : [];
+        let currentIndex = 0;
+        function renderStep(idx) {
+          currentIndex = Math.max(0, Math.min(tabs.length - 1, idx));
+          const activeStep = tabs[currentIndex].getAttribute("data-step");
+          tabs.forEach(function (t, i) { t.classList.toggle("active", i === currentIndex); });
+          panels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-step") === activeStep); });
+          if (counter) counter.textContent = (currentIndex + 1) + " / " + tabs.length;
+          if (prevBtn) prevBtn.disabled = currentIndex === 0;
+          if (nextBtn) nextBtn.disabled = currentIndex === tabs.length - 1;
+          svgNodes.forEach(function (node) {
+            const match = node.getAttribute("data-step") === activeStep;
+            node.classList.toggle("is-active", match);
+            node.classList.toggle("is-dimmed", !match);
+          });
+        }
+        tabs.forEach(function (tab, idx) { tab.addEventListener("click", function () { renderStep(idx); }); });
+        svgNodes.forEach(function (node) {
+          node.addEventListener("click", function () {
+            const targetIdx = tabs.findIndex(function (t) { return t.getAttribute("data-step") === node.getAttribute("data-step"); });
+            if (targetIdx >= 0) renderStep(targetIdx);
+          });
+        });
+        if (prevBtn) prevBtn.addEventListener("click", function () { renderStep(currentIndex - 1); });
+        if (nextBtn) nextBtn.addEventListener("click", function () { renderStep(currentIndex + 1); });
+        if (tabs.length > 0) renderStep(0);
+      });
+
+      // 8. 스펙 조항 해부 칩
+      const fieldData = {
+        id: { t: "ID: 영역과 번호로 조항 1개를 가리킨다.", ex: "SPEC-RELOC-004" },
+        crs: { t: "CRS-REF: 이 조항이 구체화하는 CRS 조항 번호다. 원문은 붙이지 않는다.", ex: "CRS-REF: <층 이동 구간 재위치 조항 번호>" },
+        when: { t: "조건: 조항이 적용되는 상황이다. 1문장으로 쓴다.", ex: "조건: 램프 구간에서 재위치 추정을 시도한다." },
+        shall: { t: "동작: 시스템이 하는 일이다. 항목 1개에 동작 1개를 쓴다.", ex: "동작: 내리막이면 후보는 램프와 아래층이다." },
+        shallnot: { t: "금지: 시스템이 하지 않는 일이다. 에이전트의 그럴듯한 추측을 막는 데 가장 효과가 크다.", ex: "금지: 내리막이면 위층 맵에서 재위치하지 않는다." },
+        history: { t: "이력: 변경 전 동작이다. 옛 코드를 본 에이전트가 옛 동작을 현재로 오해하지 않게 한다.", ex: "이력: 변경 전에는 ±1층이 모두 후보였다." },
+        open: { t: "미정: 아직 정하지 않은 질문이다. 빈칸을 숨기지 않고 드러낸다.", ex: "미정: 경사를 판단하지 못한 경우의 후보 범위" },
+        verify: { t: "검증: 이 조항을 확인하는 테스트 시나리오다. #06 루프의 성공 기준이 된다.", ex: "검증: [램프 내리막] [램프 오르막] 테스트 시나리오 회귀" }
+      };
+      const fieldChips = Array.from(document.querySelectorAll("#fieldChips .field-chip"));
+      const fieldBody = document.getElementById("fieldBody");
+      function renderField(key) {
+        const d = fieldData[key];
+        if (!d) return;
+        fieldChips.forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-field") === key); });
+        fieldBody.innerHTML = escapeHtml(d.t) + '<span class="ex">' + escapeHtml(d.ex) + "</span>";
+      }
+      fieldChips.forEach(function (c) { c.addEventListener("click", function () { renderField(c.getAttribute("data-field")); }); });
+      renderField("id");
+
+      // 9. 탭 전환
+      document.querySelectorAll("[data-tab-group]").forEach(function (group) {
+        const btns = Array.from(group.querySelectorAll(".tab-btn"));
+        const panes = Array.from(group.querySelectorAll(".tab-pane"));
+        btns.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            const target = btn.getAttribute("data-tab");
+            btns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+            panes.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-tab") === target); });
+          });
+        });
+      });
+
+      // 10. SECTION 03 조항 수 슬라이더 계산기
+      const TOTAL = 12;
+      const specRange = document.getElementById("specRange");
+      function updateCalc() {
+        const n = parseInt(specRange.value, 10);
+        const guess = TOTAL - n;
+        const ratio = guess / TOTAL;
+        document.getElementById("specRangeVal").textContent = n + " / " + TOTAL;
+        document.getElementById("kpiCovered").textContent = n + "개";
+        const kg = document.getElementById("kpiGuess");
+        kg.textContent = guess + "개";
+        kg.className = "kpi-val " + (ratio > 0.5 ? "danger" : ratio > 0 ? "warn" : "ok");
+        const kc = document.getElementById("kpiCriteria");
+        if (n === 0) { kc.className = "kpi-val danger"; kc.textContent = "없음 (감으로 판정)"; }
+        else if (n < TOTAL) { kc.className = "kpi-val warn"; kc.textContent = n + "개 조항의 검증 항목"; }
+        else { kc.className = "kpi-val ok"; kc.textContent = "전 영역 조항 기준"; }
+        const fill = document.getElementById("guessFill");
+        fill.style.width = (ratio * 100).toFixed(0) + "%";
+        fill.style.background = ratio > 0.5 ? "var(--danger)" : ratio > 0 ? "var(--warn)" : "var(--ok)";
+        const note = document.getElementById("calcNote");
+        if (n === 0) note.textContent = "조항이 0개다. 모든 결정을 에이전트가 코드와 주석에서 추측한다.";
+        else if (n < TOTAL / 2) note.textContent = "이슈가 난 영역부터 조항이 생겼다. 나머지는 여전히 추측이다. 에이전트는 빈칸을 '미정 질문'으로 올린다.";
+        else if (n < TOTAL) note.textContent = "자주 문제가 된 결정 대부분에 조항이 있다. 검수자가 조항 기준으로 판정한다.";
+        else note.textContent = "모든 결정에 조항이 있다. 남은 일은 조항과 코드의 드리프트 점검이다.";
+      }
+      specRange.addEventListener("input", updateCalc);
+      updateCalc();
+
+      // 11. SECTION 04 사례 전환
+      const caseBtns = Array.from(document.querySelectorAll("#caseSeg .seg-btn"));
+      const casePanels = Array.from(document.querySelectorAll(".case-panel"));
+      caseBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const k = btn.getAttribute("data-case");
+          caseBtns.forEach(function (b) { b.classList.toggle("active", b === btn); });
+          casePanels.forEach(function (p) { p.classList.toggle("active", p.getAttribute("data-case") === k); });
+        });
+      });
+
+      // 11-1. 사례 1 램프 재위치 추정
+      const rampData = {
+        before: {
+          rows: { up: true, ramp: true, down: true },
+          txt: { up: "후보", ramp: "후보", down: "후보" },
+          veh: "차량 · 경사 미판단",
+          foot: "±1층이 모두 후보다. 위층의 비슷한 키포인트로 잘못 재위치할 수 있다.",
+          footColor: "var(--danger)",
+          note: "<strong>개선 전 동작.</strong> 램프 기준 위아래 ±1층 맵이 모두 후보다. 내리막 주행 중에도 위층 맵에 비슷한 키포인트가 있으면 위층으로 재위치할 수 있다. CRS에는 이 경우의 동작이 없다."
+        },
+        down: {
+          rows: { up: false, ramp: true, down: true },
+          txt: { up: "제외 — 비슷한 키포인트가 있어도 재위치 안 함", ramp: "후보", down: "후보" },
+          veh: "차량 ↘ 내리막",
+          foot: "SPEC-RELOC-004: 내리막이면 후보는 램프와 아래층이다.",
+          footColor: "var(--ok)",
+          note: "<strong>내리막으로 판단.</strong> 후보는 램프와 아래층이다. 위층 맵에 비슷한 키포인트가 있어도 재위치하지 않는다. 이 문장은 조항의 \"금지\" 항목이다."
+        },
+        up: {
+          rows: { up: true, ramp: true, down: false },
+          txt: { up: "후보", ramp: "후보", down: "제외 — 재위치 안 함" },
+          veh: "차량 ↗ 오르막",
+          foot: "SPEC-RELOC-004: 오르막이면 후보는 램프와 위층이다.",
+          footColor: "var(--ok)",
+          note: "<strong>오르막으로 판단.</strong> 아래층은 후보에서 뺀다. 후보는 램프와 위층이다. 경사를 판단하지 못한 경우는 아직 정하지 않았다. 조항의 \"미정\"에 적는다."
+        }
+      };
+      const rampBtns = Array.from(document.querySelectorAll("#rampSeg .seg-btn"));
+      function renderRamp(k) {
+        const d = rampData[k];
+        if (!d) return;
+        rampBtns.forEach(function (b) {
+          const on = b.getAttribute("data-ramp") === k;
+          b.classList.toggle("active", on);
+          b.classList.toggle("neg", on && k === "before");
+          b.classList.toggle("pos", on && k !== "before");
+        });
+        [["up", "rowUp", "txtUp"], ["ramp", "rowRamp", "txtRamp"], ["down", "rowDown", "txtDown"]].forEach(function (r) {
+          const on = d.rows[r[0]];
+          const rect = document.getElementById(r[1]);
+          rect.setAttribute("class", "floor-rect " + (on ? "on" : "off"));
+          const t = document.getElementById(r[2]);
+          t.setAttribute("class", on ? "st-on" : "st-off");
+          t.textContent = d.txt[r[0]];
+        });
+        document.getElementById("vehArrow").textContent = d.veh;
+        const foot = document.getElementById("rampFoot");
+        foot.textContent = d.foot;
+        foot.setAttribute("fill", d.footColor);
+        document.getElementById("rampNote").innerHTML = d.note;
+      }
+      rampBtns.forEach(function (b) { b.addEventListener("click", function () { renderRamp(b.getAttribute("data-ramp")); }); });
+      renderRamp("before");
+
+      // 11-2. 사례 2 VPE 입력 출처
+      const vpData = {
+        nospec: {
+          foot: "에이전트 판단: \"CAN 타임스탬프 처리가 있으니 VPE를 내부에서 계산한다.\"",
+          footColor: "var(--danger)",
+          log: '<div class="log-line t-info">[요청] dθ 노이즈로 생긴 헤딩 오차를 고쳐 달라.</div>'
+            + '<div class="log-line t-warn">[에이전트] 코드에서 CAN 타임스탬프(50Hz) 동기화 처리를 찾았다.</div>'
+            + '<div class="log-line t-err">[에이전트] ✗ "V-SLAM이 휠·SAS로 VPE를 내부 계산한다"고 결론 낸다.</div>'
+            + '<div class="log-line t-err">[에이전트] ✗ 쓰지 않는 내부 VPE 계산 경로에 필터를 추가하는 패치를 제안한다.</div>'
+            + '<div class="log-line t-warn">[결과] 패치는 동작에 영향이 없다. 연구원이 구조를 다시 설명해야 한다.</div>'
+        },
+        spec: {
+          foot: "SPEC-VPE-001: VPE는 외부 VPE 컴포넌트에서 dS, dθ로 받아 쓴다.",
+          footColor: "var(--ok)",
+          log: '<div class="log-line t-info">[요청] dθ 노이즈로 생긴 헤딩 오차를 고쳐 달라.</div>'
+            + '<div class="log-line t-ok">[에이전트] 관련 조항: SPEC-VPE-001을 읽었다.</div>'
+            + '<div class="log-line t-ok">[에이전트] ✓ VPE는 외부 컴포넌트 입력이다. CAN 타임스탬프 코드는 동기화용이다.</div>'
+            + '<div class="log-line t-ok">[에이전트] ✓ V-SLAM 쪽 dθ 입력 처리 구간만 분석한다. 내부 VPE 계산은 금지 항목이다.</div>'
+            + '<div class="log-line t-info">[에이전트] 외부 VPE 컴포넌트 쪽 원인이면 담당 팀 확인이 필요하다고 보고한다.</div>'
+        }
+      };
+      const vpBtns = Array.from(document.querySelectorAll("#vpSeg .seg-btn"));
+      const vpSvg = document.getElementById("vpSvg");
+      function renderVp(k) {
+        const d = vpData[k];
+        if (!d) return;
+        vpBtns.forEach(function (b) {
+          const on = b.getAttribute("data-vp") === k;
+          b.classList.toggle("active", on);
+          b.classList.toggle("neg", on && k === "nospec");
+          b.classList.toggle("pos", on && k === "spec");
+        });
+        vpSvg.setAttribute("data-state", k);
+        const foot = document.getElementById("vpFoot");
+        foot.textContent = d.foot;
+        foot.setAttribute("fill", d.footColor);
+        document.getElementById("vpLog").innerHTML = d.log;
+      }
+      vpBtns.forEach(function (b) { b.addEventListener("click", function () { renderVp(b.getAttribute("data-vp")); }); });
+      renderVp("nospec");
+
+      // 11-3. SECTION 05 회의 한 문장 → 산출물 파이프라인
+      const pipeCards = Array.from(document.querySelectorAll("#pipeList .pipe-card"));
+      const meetingSim = document.getElementById("meetingSim");
+      const pipeHuman = document.getElementById("pipeHuman");
+      const pipeAgent = document.getElementById("pipeAgent");
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let pipeTimers = [];
+      document.getElementById("meetingRunBtn").addEventListener("click", function () {
+        pipeTimers.forEach(clearTimeout);
+        pipeTimers = [];
+        pipeCards.forEach(function (c) { c.classList.add("pending"); });
+        meetingSim.classList.remove("is-ok");
+        pipeHuman.textContent = "진행 중";
+        pipeAgent.textContent = "진행 중";
+        const step = reduceMotion ? 0 : 450;
+        pipeCards.forEach(function (c, i) {
+          pipeTimers.push(setTimeout(function () { c.classList.remove("pending"); }, step * i));
+        });
+        pipeTimers.push(setTimeout(function () {
+          pipeHuman.textContent = "결론 1문장 + 판정 1회";
+          pipeAgent.textContent = "조항 · 코드 · 시나리오 · 리포트";
+          void meetingSim.offsetWidth;
+          meetingSim.classList.add("is-ok");
+        }, step * pipeCards.length));
+      });
+
+      // 12. 용어 바텀시트
+      const termSheet = document.getElementById("termSheet");
+      const termTitle = document.getElementById("termSheetTitle");
+      const termDef = document.getElementById("termSheetDef");
+      function closeTermSheet() {
+        termSheet.classList.remove("open");
+        termSheet.setAttribute("aria-hidden", "true");
+      }
+      document.querySelectorAll(".term-btn").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          termTitle.textContent = btn.getAttribute("data-term") || btn.textContent;
+          termDef.textContent = btn.getAttribute("data-def") || "";
+          termSheet.classList.add("open");
+          termSheet.setAttribute("aria-hidden", "false");
+        });
+      });
+      document.getElementById("termSheetClose").addEventListener("click", closeTermSheet);
+      document.addEventListener("click", function (e) {
+        if (termSheet.classList.contains("open") && !termSheet.contains(e.target)) closeTermSheet();
+      });
+
+      // 13. 10분 실험 체크리스트 + 진행률 바 + localStorage
+      const checkboxes = Array.from(document.querySelectorAll('#actionChecklist input[type="checkbox"]'));
+      const statusEl = document.getElementById("checkStatus");
+      const badgeEl = document.getElementById("checkBadge");
+      const barFill = document.getElementById("checkBarFill");
+      const progressWrap = document.getElementById("checkProgressWrap");
+      const storageKey = "ai_newsletter_checks_" + issueId;
+      function loadChecks() { try { return JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch (e) { return {}; } }
+      function saveChecks(state) { try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch (e) {} }
+      function updateCheckUI() {
+        const total = checkboxes.length;
+        const doneCount = checkboxes.filter(function (cb) { return cb.checked; }).length;
+        const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+        checkboxes.forEach(function (cb) {
+          const item = cb.closest(".check-item");
+          if (item) item.classList.toggle("done", cb.checked);
+        });
+        statusEl.textContent = "완료: " + doneCount + " / " + total + " (" + pct + "%)";
+        barFill.style.width = pct + "%";
+        progressWrap.classList.toggle("all-done", doneCount === total && total > 0);
+        badgeEl.textContent = doneCount === total && total > 0
+          ? "완료! 다음 이슈부터 조항 1개를 종료 조건으로 건다"
+          : doneCount > 0 ? "진행 중 — " + (total - doneCount) + "단계 남음" : "이슈 1건을 조항 1개로 바꿔 본다";
+      }
+      const savedChecks = loadChecks();
+      checkboxes.forEach(function (cb) {
+        const id = cb.getAttribute("data-check-id");
+        if (id && savedChecks[id]) cb.checked = true;
+        cb.addEventListener("change", function () {
+          const state = loadChecks();
+          if (id) state[id] = cb.checked;
+          saveChecks(state);
+          updateCheckUI();
+        });
+      });
+      updateCheckUI();
+    })();
+  </script>
+</body>
+</html>
